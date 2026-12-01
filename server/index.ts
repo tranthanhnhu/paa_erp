@@ -1,4 +1,5 @@
 // Điểm chạy chính: node server-dist/index.mjs (bản build) hoặc `npm run dev:server`.
+import http from 'node:http';
 import { env } from './env';
 import { runMigrations, upgradeData } from './db/migrate';
 import { createApp } from './app';
@@ -18,25 +19,47 @@ async function seedIfEmpty() {
   if (!demo) console.log('→ Đăng nhập huna bằng OWNER_PASSWORD, vào Quản trị → từng người → "Đặt lại mật khẩu" để lấy mật khẩu tạm gửi cho họ.');
 }
 
+/** Gom cả chuỗi lỗi gốc (drizzle bọc lỗi MySQL trong `cause`). */
+function describe(e: unknown): string {
+  const parts: string[] = [];
+  for (let x: unknown = e, i = 0; x && i < 5; x = (x as { cause?: unknown }).cause, i++) {
+    const o = x as { code?: string; sqlMessage?: string; message?: string };
+    parts.push([o.code, o.sqlMessage ?? o.message?.split('\n')[0]].filter(Boolean).join(': '));
+  }
+  return parts.join(' ← ');
+}
+
+// Mở cổng NGAY (Hostinger đòi listen() trong 3 giây), rồi mới tạo bảng / nạp dữ liệu.
+// Trong lúc khởi động hoặc khi khởi động lỗi: trả 503 kèm lý do, không tắt tiến trình (tránh khởi động lại liên tục).
+let handler: import('express').Express | null = null;
+let failure: string | null = null;
+
+const server = http.createServer((req, res) => {
+  if (handler) return handler(req, res);
+  res.writeHead(503, { 'content-type': 'text/plain; charset=utf-8', 'retry-after': '5' });
+  res.end(failure ? `PAA Farm khởi động lỗi: ${failure}` : 'PAA Farm đang khởi động, thử lại sau vài giây…');
+});
+server.listen(env.port, () => console.log(`PAA Farm ERP mở cổng ${env.port}${env.demoMode ? ' (DEMO_MODE)' : ''}, đang khởi động…`));
+
 async function main() {
   await runMigrations();
   await seedIfEmpty();
   await upgradeData();
-  const app = createApp();
-  const server = app.listen(env.port, () => {
-    console.log(`PAA Farm ERP chạy ở cổng ${env.port}${env.demoMode ? ' (DEMO_MODE)' : ''}`);
-  });
-  const stop = () => {
-    server.close(() => {
-      pool.end().finally(() => process.exit(0));
-    });
-    setTimeout(() => process.exit(0), 5000).unref();
-  };
-  process.on('SIGTERM', stop);
-  process.on('SIGINT', stop);
+  handler = createApp();
+  console.log('PAA Farm ERP sẵn sàng');
 }
 
+const stop = () => {
+  server.close(() => {
+    pool.end().finally(() => process.exit(0));
+  });
+  setTimeout(() => process.exit(0), 5000).unref();
+};
+process.on('SIGTERM', stop);
+process.on('SIGINT', stop);
+
 main().catch((e) => {
-  console.error('Không khởi động được:', e);
-  process.exit(1);
+  failure = describe(e);
+  console.error('Không khởi động được:', failure);
+  console.error(e);
 });
