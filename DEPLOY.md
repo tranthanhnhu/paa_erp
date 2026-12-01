@@ -1,7 +1,7 @@
 # Đưa PAA Farm lên Hostinger (Node.js + MySQL)
 
-Gói `paa-farm-hostinger.zip` đã **build sẵn**: giao diện (`dist/`) và máy chủ gói gọn một file (`server-dist/index.mjs`, đã kèm thư viện).
-Trên hosting **không cần** `npm install` hay build. Cần Node.js 18 trở lên (nên chọn 20 hoặc 22).
+Mã nguồn nằm trên GitHub. Hostinger tự kéo mã về, chạy `npm install` + `npm run build` rồi khởi động `npm start`.
+Cần Node.js 18 trở lên (nên chọn 20 hoặc 22). Mỗi lần `git push` lên nhánh `main` là có thể deploy bản mới.
 
 > Tên menu trong hPanel có thể hơi khác tuỳ thời điểm. Mỗi bước dưới đây ghi rõ mục đích để anh/chị tìm đúng chỗ.
 
@@ -22,10 +22,12 @@ Không cần tạo bảng: lần chạy đầu ứng dụng tự tạo bảng (m
 
 hPanel → **Websites → Add website → Node.js app** (hoặc **Advanced → Node.js** với gói cũ):
 
-- **Cách tải mã**: *Upload files*, chọn `paa-farm-hostinger.zip`.
+- **Cách tải mã**: *Import Git repository / GitHub* → đăng nhập GitHub, cấp quyền cho Hostinger đọc repo `paa-farm-erp`, chọn nhánh **`main`**.
+- **Framework**: *Other / Express* (nếu được hỏi).
 - **Node version**: 20 hoặc 22.
-- **Entry file / Start command**: `server-dist/index.mjs` (hoặc lệnh `npm start`).
-- **Build command**: để trống. Nếu bắt buộc phải điền, dùng `npm install` (gói không có thư viện nào cần cài nên chạy rất nhanh).
+- **Build command**: `npm run build` (cài thư viện `npm install` Hostinger tự chạy trước; file `.npmrc` trong repo bảo đảm cài đủ công cụ build).
+- **Start command / Entry file**: `npm start` (hoặc file `server-dist/index.mjs`).
+- **Output directory** (nếu bắt buộc điền): `dist`.
 - **Domain / sub-domain**: ví dụ `farm.tenmien.com`. Bật **SSL** (https). Đây là điều **bắt buộc**: nếu không có https, điện thoại sẽ không cho dùng camera (chụp ảnh, quét QR) và micro (nói để ghi).
 
 ## 3. Biến môi trường (Environment variables)
@@ -66,7 +68,7 @@ Kiểm tra máy chủ: `https://farm.tenmien.com/api/health` phải trả `{"ok"
 
 ## 5. Cập nhật bản mới
 
-Tải gói zip mới lên rồi deploy lại. Dữ liệu nằm trong MySQL và ảnh nằm trong `UPLOAD_DIR` nên **không bị mất**. Bảng sẽ tự nâng cấp (migrations) khi khởi động. Lần nâng cấp lên bản có mùa vụ / phân tầng: app tự tạo vụ đang trồng cho các lô đã trồng và đặt cấp trên của mọi tài khoản là chủ trại — sau đó Như chỉnh lại “Cấp trên” cho người bên dưới (vd A Pư dưới Chiến).
+Trên máy tính: `git add -A && git commit -m "…" && git push`. Hostinger tự deploy lại nếu đã bật *auto deploy*; nếu chưa, vào ứng dụng Node.js trong hPanel bấm **Redeploy / Deploy**. Dữ liệu nằm trong MySQL và ảnh nằm trong `UPLOAD_DIR` nên **không bị mất**. Bảng sẽ tự nâng cấp (migrations) khi khởi động. Lần nâng cấp lên bản có mùa vụ / phân tầng: app tự tạo vụ đang trồng cho các lô đã trồng và đặt cấp trên của mọi tài khoản là chủ trại — sau đó Như chỉnh lại “Cấp trên” cho người bên dưới (vd A Pư dưới Chiến).
 
 ## 6. Sao lưu (nên làm hằng tuần)
 
@@ -92,5 +94,5 @@ cp .env.example .env        # sửa DB_* trỏ tới MySQL trên máy, DEMO_MODE
 npm run dev                 # giao diện http://localhost:5173 · API cổng 3000
 npm run seed                # nạp lại dữ liệu mẫu (XOÁ dữ liệu hiện có)
 npm run build && npm start  # chạy bản production ở cổng 3000
-npm run pack:hostinger      # tạo ../paa-farm-hostinger.zip
+git push                    # đưa bản mới lên GitHub → Hostinger deploy
 ```

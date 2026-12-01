@@ -17,8 +17,7 @@
     "seed": "tsx --tsconfig tsconfig.server.json server/seed-cli.ts",
     "db:generate": "drizzle-kit generate",
     "test:api": "node --test tests/api.test.mjs",
-    "seed:prod": "node server-dist/seed.mjs",
-    "pack:hostinger": "node scripts/pack-hostinger.mjs"
+    "seed:prod": "node server-dist/seed.mjs"
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^5.3.0",

@@ -84,7 +84,7 @@ npm run seed           # nạp lại dữ liệu mẫu (xoá dữ liệu hiện 
 npm run typecheck      # TypeScript strict cả giao diện và máy chủ
 npm run build          # dist/ + server-dist/
 npm start              # chạy bản production
-npm run pack:hostinger # ../paa-farm-hostinger.zip
+git push               # Hostinger tự build & deploy (xem DEPLOY.md)
 ```
 
 ## Kiểm thử (máy chủ chạy với DEMO_MODE=1)
