@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { migrate } from 'drizzle-orm/mysql2/migrator';
+import { readMigrationFiles } from 'drizzle-orm/migrator';
 import { sql } from 'drizzle-orm';
 import { db } from './client';
 
@@ -13,10 +13,38 @@ export function migrationsDir(): string {
   throw new Error('Không tìm thấy thư mục migrations');
 }
 
+/** Lỗi "đã có rồi" — gặp khi lần chạy trước bị ngắt giữa chừng (DDL MySQL tự commit, không rollback được). */
+const ALREADY = new Set(['ER_TABLE_EXISTS_ERROR', 'ER_DUP_KEYNAME', 'ER_DUP_FIELDNAME', 'ER_MULTIPLE_PRI_KEY']);
+const errCode = (e: unknown): string | undefined => {
+  for (let x: unknown = e; x; x = (x as { cause?: unknown }).cause) if ((x as { code?: string }).code) return (x as { code: string }).code;
+  return undefined;
+};
+
+/**
+ * Chạy migrations — tương thích bảng __drizzle_migrations của drizzle, nhưng CHẠY TIẾP ĐƯỢC:
+ * câu lệnh nào đã làm xong ở lần chạy dở trước (bảng/index/cột đã có) thì bỏ qua thay vì dừng hẳn.
+ * Câu lệnh lỗi thật thì báo kèm đầu câu SQL để biết hỏng ở đâu.
+ */
 export async function runMigrations() {
   // Tiếng Việt cần utf8mb4 — đặt mặc định cho database (bỏ qua nếu tài khoản không có quyền).
   await db.execute(sql`ALTER DATABASE CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`).catch(() => undefined);
-  await migrate(db, { migrationsFolder: migrationsDir() });
+  await db.execute(sql`create table if not exists __drizzle_migrations (id serial primary key, hash text not null, created_at bigint)`);
+  const [rows] = (await db.execute(sql`select created_at from __drizzle_migrations order by created_at desc limit 1`)) as unknown as [{ created_at: number | string }[]];
+  const last = rows.length ? Number(rows[0].created_at) : -1;
+  for (const m of readMigrationFiles({ migrationsFolder: migrationsDir() })) {
+    if (m.folderMillis <= last) continue;
+    for (const stmt of m.sql) {
+      if (!stmt.trim()) continue;
+      try {
+        await db.execute(sql.raw(stmt));
+      } catch (e) {
+        if (ALREADY.has(errCode(e) ?? '')) continue;
+        throw new Error(`Migration lỗi ở câu: ${stmt.trim().slice(0, 80)}…`, { cause: e });
+      }
+    }
+    await db.execute(sql`insert into __drizzle_migrations (hash, created_at) values (${m.hash}, ${m.folderMillis})`);
+    console.log(`Đã cập nhật cấu trúc database: ${m.folderMillis}`);
+  }
 }
 
 /**
