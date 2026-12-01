@@ -20,6 +20,10 @@ const errCode = (e: unknown): string | undefined => {
   return undefined;
 };
 
+/** drizzle-kit sinh `serial AUTO_INCREMENT` — MySQL chấp nhận nhưng MariaDB (Hostinger) báo lỗi cú pháp.
+ *  `serial` = BIGINT UNSIGNED NOT NULL AUTO_INCREMENT UNIQUE; cột đã là PRIMARY KEY nên bỏ UNIQUE thừa. */
+export const mariaCompat = (stmt: string) => stmt.replace(/\bserial AUTO_INCREMENT\b/g, 'bigint unsigned AUTO_INCREMENT');
+
 /**
  * Chạy migrations — tương thích bảng __drizzle_migrations của drizzle, nhưng CHẠY TIẾP ĐƯỢC:
  * câu lệnh nào đã làm xong ở lần chạy dở trước (bảng/index/cột đã có) thì bỏ qua thay vì dừng hẳn.
@@ -36,7 +40,7 @@ export async function runMigrations() {
     for (const stmt of m.sql) {
       if (!stmt.trim()) continue;
       try {
-        await db.execute(sql.raw(stmt));
+        await db.execute(sql.raw(mariaCompat(stmt)));
       } catch (e) {
         if (ALREADY.has(errCode(e) ?? '')) continue;
         throw new Error(`Migration lỗi ở câu: ${stmt.trim().slice(0, 80)}…`, { cause: e });
