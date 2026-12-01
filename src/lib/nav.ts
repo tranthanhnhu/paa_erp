@@ -208,3 +208,50 @@ export const MODULE_LINKS: Record<ModuleKey, { label: string; to: string; need?:
     { id: 'I02', label: 'Danh mục', to: '/admin/catalog' },
   ],
 };
+
+// ===================== Nút quay lại = về trang CHA (không lùi lịch sử) =====================
+/** Các route có trang thật (khớp App.tsx) — dùng để tìm trang cha gần nhất khi cắt bớt đường dẫn. */
+const ROUTES = [
+  '/purchase', '/purchase/new', '/farm', '/farm/norms', '/farm/approvals', '/farm/alerts',
+  '/herd', '/herd/pens', '/herd/animals', '/herd/intake', '/herd/movement', '/herd/death', '/herd/sale', '/herd/qr',
+  '/vet', '/vet/round', '/vet/schedule', '/vet/cases', '/vet/withdrawal',
+  '/feed', '/feed/today', '/feed/mix', '/feed/mix/new', '/feed/mix/recipes',
+  '/crop', '/crop/inspect', '/crop/harvest', '/crop/fert', '/crop/plan', '/crop/yield',
+  '/warehouse', '/warehouse/txns', '/warehouse/count', '/warehouse/report', '/warehouse/lots', '/warehouse/loans', '/warehouse/fuel', '/warehouse/tanks', '/warehouse/items', '/warehouse/qr',
+  '/accounting', '/accounting/attendance', '/accounting/assets', '/accounting/shared', '/accounting/costing',
+  '/cash', '/cash/book', '/work', '/work/tasks', '/work/routines', '/work/team', '/work/delegation', '/work/issues',
+  '/reports', '/reports/library', '/reports/schedules', '/admin', '/admin/catalog',
+];
+const ROUTE_SET = new Set(ROUTES);
+
+/** Trang cha không suy ra được bằng cách cắt đường dẫn. */
+const PARENT_RULES: [RegExp, string][] = [
+  [/^\/(modules|todo|notifications|me|scan|role)$/, '/'],
+  [/^\/d\/[^/]+$/, '/modules'],
+  [/^\/crop\/slip\//, '/crop/harvest'],
+  [/^\/vet\/case\//, '/vet/cases'],
+  [/^\/warehouse\/txn\//, '/warehouse/txns'],
+  [/^\/warehouse\/item\//, '/warehouse/items'],
+  [/^\/reports\/view\//, '/reports/library'],
+  [/^\/feed\/rations\//, '/feed'],
+  [/^\/cash\/new$/, '/cash/book'],
+];
+
+/** Trang gốc của module (/herd, /purchase…) → trang bộ phận chứa nó. */
+const MODULE_OF_SEGMENT: Record<string, ModuleKey> = { purchase: 'accounting' };
+
+export function parentPath(pathname: string, deptHome: (m: ModuleKey) => string): string {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  if (path === '/') return '/';
+  for (const [re, to] of PARENT_RULES) if (re.test(path)) return to;
+  const segs = path.split('/').filter(Boolean);
+  if (segs.length === 1) {
+    const m = MODULE_OF_SEGMENT[segs[0]] ?? (segs[0] as ModuleKey);
+    return MODULE_BY_KEY[m] ? deptHome(m) : '/';
+  }
+  for (let n = segs.length - 1; n >= 1; n--) {
+    const p = `/${segs.slice(0, n).join('/')}`;
+    if (ROUTE_SET.has(p)) return p;
+  }
+  return '/';
+}

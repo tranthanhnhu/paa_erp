@@ -6,8 +6,8 @@ import {
 } from 'lucide-react';
 import { useApp, useEffectiveUser, usePerms, useActiveRole, useSessionUser } from '@/store/app';
 import { hasModule, canDo, ROLE_SHORT } from '@/lib/permissions';
-import { DEPTS, type Dept } from '@/domain/org';
-import { DEPT_ICON, deptActive, quickActionsFor } from '@/lib/nav';
+import { DEPTS, deptOfModule, type Dept } from '@/domain/org';
+import { DEPT_ICON, deptActive, parentPath, quickActionsFor } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { Logo } from './blocks';
 import { Avatar, Button, ModuleIcon } from './ui';
@@ -59,7 +59,9 @@ export function Page({ title, subtitle, back, actions, root, bar, children, wide
     if (typeof title === 'string') document.title = `${title} · PAA Farm`;
   }, [title]);
 
-  const goBack = () => (typeof back === 'string' ? navigate(back) : window.history.length > 1 ? navigate(-1) : navigate('/'));
+  const { pathname } = useLocation();
+  // Về trang cha theo cấu trúc menu (vd phiếu → danh sách phiếu → bộ phận), không lùi lịch sử — tránh đi vòng lặp.
+  const goBack = () => navigate(typeof back === 'string' ? back : parentPath(pathname, (m) => deptOfModule(m).home));
 
   return (
     <div className={cn('min-h-full', hasBar ? 'pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-28' : 'pb-[calc(var(--nav-h)+24px+env(safe-area-inset-bottom))] md:pb-10')}>

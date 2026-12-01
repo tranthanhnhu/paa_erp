@@ -69,7 +69,7 @@ export function CashNew() {
 
   if (saved) {
     return (
-      <Page title="Thu / chi" back="/" id="H07">
+      <Page title="Thu / chi" back id="H07">
         <Card className="flex flex-col items-center p-8 text-center">
           <span className={cn('grid size-20 place-items-center rounded-full', saved.status === 'cho_duyet' ? 'bg-amber-100 text-amber-600' : 'bg-green-100 text-success')}>{saved.status === 'cho_duyet' ? <TriangleAlert className="size-10" /> : <CircleCheck className="size-10" />}</span>
           <p className="mt-4 text-h1">{saved.status === 'cho_duyet' ? 'Chờ Huna duyệt' : 'Đã lưu ✓'}</p>
