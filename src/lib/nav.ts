@@ -231,7 +231,7 @@ const PARENT_RULES: [RegExp, string][] = [
   [/^\/crop\/slip\//, '/crop/harvest'],
   [/^\/vet\/case\//, '/vet/cases'],
   [/^\/warehouse\/txn\//, '/warehouse/txns'],
-  [/^\/warehouse\/item\//, '/warehouse/items'],
+  
   [/^\/reports\/view\//, '/reports/library'],
   [/^\/feed\/rations\//, '/feed'],
   [/^\/cash\/new$/, '/cash/book'],

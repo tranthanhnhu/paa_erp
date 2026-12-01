@@ -107,7 +107,7 @@ function FarmEditor() {
         {other < -0.05 && <Callout tone="bad">Tổng các phần lớn hơn tổng diện tích — kiểm tra lại số liệu.</Callout>}
       </Card>
       <SaveRow dirty={dirty} customized={customized} onSave={save} onDiscard={discard} onReset={reset} />
-      <Section title="Lô trồng" icon={MapPinned} count={s.plots.length} action={<span className="text-caption text-muted">Bấm từng lô để sửa cây trồng, diện tích…</span>}>
+      <Section title="Lô trồng" icon={MapPinned} count={s.plots.length} action={<span className="text-right text-caption text-muted">Bấm từng lô để sửa cây trồng, diện tích…</span>}>
         <ListCard>{s.plots.map((p) => <ListItem key={p.id} to={`/crop/plots/${p.id}`} title={`${p.code} · ${p.cropName}`} subtitle={`${dec(p.areaHa, 1)} ha · ${p.irrigated ? 'có tưới' : 'không tưới'} · ${p.manager}`} />)}</ListCard>
       </Section>
     </>
@@ -124,9 +124,9 @@ export function ItemsEditor({ initialWh = 'TA' }: { initialWh?: WhCode }) {
   const items = s.items.filter((i) => i.wh === wh);
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        <ChipGroup scroll className="flex-1" value={wh} onChange={setWh} options={WAREHOUSES.map((w) => ({ value: w.code, label: w.short, count: s.items.filter((i) => i.wh === w.code).length }))} />
-        <Button icon={Plus} onClick={() => setEdit('new')}>Thêm mặt hàng</Button>
+      <div className="flex items-center gap-2">
+        <ChipGroup scroll className="min-w-0 flex-1" value={wh} onChange={setWh} options={WAREHOUSES.map((w) => ({ value: w.code, label: w.short, count: s.items.filter((i) => i.wh === w.code).length }))} />
+        <Button size="sm" variant="secondary" icon={Plus} className="shrink-0" onClick={() => setEdit('new')}>Thêm</Button>
       </div>
       {items.length ? (
         <ListCard>

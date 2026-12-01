@@ -187,7 +187,7 @@ export function ItemCard() {
   const txns = s.txns.filter((t) => t.lines.some((l) => l.itemId === i.id));
   const lots = s.lots.filter((l) => l.itemId === i.id).sort((a, b) => (a.expiry < b.expiry ? -1 : 1));
   return (
-    <Page title={i.name} subtitle={`${WH[i.wh].name}`} back id="G03" actions={canCatalog ? <Button size="sm" variant="secondary" icon={Pencil} onClick={() => setEditItem(true)}>Sửa</Button> : undefined} bar={canDo(p, 'warehouse', 'create') ? (
+    <Page title={i.name} subtitle={`${WH[i.wh].name}`} back={`/warehouse/${i.wh}`} id="G03" actions={canCatalog ? <Button size="sm" variant="secondary" icon={Pencil} onClick={() => setEditItem(true)}>Sửa</Button> : undefined} bar={canDo(p, 'warehouse', 'create') ? (
       <>
         <Link to={`/warehouse/txn/new?type=nhap&wh=${i.wh}&item=${i.id}`} className="flex-1"><Button block variant="outline" icon={ArrowDownToLine}>Nhập</Button></Link>
         <Link to={`/warehouse/txn/new?type=xuat&wh=${i.wh}&item=${i.id}`} className="flex-1"><Button block icon={ArrowUpFromLine}>Xuất</Button></Link>

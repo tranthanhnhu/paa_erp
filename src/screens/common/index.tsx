@@ -456,7 +456,7 @@ export function ModuleLinks({ mod, links, icon: I }: { mod: ModuleKey; links: (t
   return (
     <ListCard>
       {links.map((l) => (
-        <ListItem key={l.to} to={l.to} icon={Icon} iconColor={m.color} title={l.label} right={<span className="rounded-md bg-surface-2 px-1.5 py-0.5 text-caption font-semibold text-muted">{l.id}</span>} />
+        <ListItem key={l.to} to={l.to} icon={Icon} iconColor={m.color} title={l.label} />
       ))}
     </ListCard>
   );

@@ -92,7 +92,7 @@ export function Section({ title, icon: Icon, action, children, className, count 
   return (
     <section className={cn('min-w-0 space-y-3', className)}>
       <div className="flex min-h-8 items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-h2 text-ink">
+        <h2 className="flex shrink-0 items-center gap-2 whitespace-nowrap text-h2 text-ink">
           {Icon && <Icon className="size-5 text-ink-2" aria-hidden />}
           {title}
           {count != null && <span className="text-muted font-medium num">({count})</span>}
