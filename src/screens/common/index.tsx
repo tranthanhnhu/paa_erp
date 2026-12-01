@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import { ShiftCard } from '@/components/shift';
 import { UserEditSheet } from '@/components/user-edit';
 import { Page, useUI } from '@/components/shell';
+import { ReportFeedCard } from '@/components/report-feed';
 import { Avatar, Badge, Button, Card, EmptyState, Field, Input, ListCard, ListItem, ModuleIcon, Section, Segmented, SeeAll, Tabs, ToggleRow, Callout } from '@/components/ui';
 import { api } from '@/lib/api';
 import { Sheet } from '@/components/overlay';
@@ -375,6 +376,7 @@ export function ModuleGrid() {
   const badges = useDeptBadges();
   return (
     <Page title="Bộ phận" root subtitle="Chọn bộ phận để xem chi tiết">
+      <ReportFeedCard />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {depts.map((d) => {
           const I = DEPT_ICON[d.key];

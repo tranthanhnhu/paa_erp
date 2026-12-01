@@ -17,6 +17,7 @@ import { TODAY, TODAY_ISO, THIS_MONTH, fmtLongDate, num, dec, lak, ago, fmtDateT
 import { sum, cn } from '@/lib/utils';
 import { isPhotoUrl } from '@/domain/model';
 import { Page } from '@/components/shell';
+import { ReportFeedCard } from '@/components/report-feed';
 import { KpiCard, KpiGrid, AlertRow, DataTable } from '@/components/blocks';
 import { Card, Section, SeeAll, ListCard, ListItem, Badge, StatusBadge, Chip, Button, Callout, Tabs, EmptyState, KV, Avatar, Input, Stat } from '@/components/ui';
 import { ChartCard, Donut, Bars, Legend, useChartTheme } from '@/components/charts';
@@ -93,6 +94,8 @@ export function FarmDashboard() {
         <KpiCard icon={Fuel} color="#475569" label="Dầu DO (sổ)" value={num(fs.book)} unit="L" note={fs.last ? `đo ${num(fs.measured)} L` : undefined} noteTone={fs.diffPct > 0.015 ? 'bad' : fs.book < 500 ? 'warn' : 'ok'} to="/warehouse/fuel" />
         <KpiCard icon={Wallet} color="#BE123C" label={`Còn lại tháng ${Number(THIS_MONTH.slice(5))}`} value={lakShort(cash.con).replace(' ₭', '')} unit="₭" note={`${cash.missing} phiếu thiếu HĐ`} noteTone={cash.missing ? 'warn' : 'ok'} to="/cash/book" />
       </KpiGrid>
+
+      <ReportFeedCard />
 
       <Section title="Hôm nay trên trại" icon={CircleCheck}>
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">

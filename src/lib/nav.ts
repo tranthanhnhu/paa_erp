@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Beef, Stethoscope, Wheat, Sprout, Warehouse, Calculator, Wallet, MessageSquareText, FileDown, ShieldCheck,
+  LayoutDashboard, Beef, Stethoscope, Wheat, Sprout, Warehouse, Calculator, Wallet, MessageSquareText, Newspaper, FileDown, ShieldCheck,
   ArrowLeftRight, ScanLine, ClipboardPlus, Syringe, Lock, Camera, ArrowDownToLine, ArrowUpFromLine, ClipboardCheck, Fuel, Wrench,
   Receipt, UserCheck, BadgeCheck, Bell, UserPlus, Users, Utensils, BookOpen, HeartPulse, Scissors, Search, Leaf, Skull, BadgeDollarSign, Blend, ShoppingCart, Repeat,
   type LucideIcon,
@@ -115,8 +115,11 @@ export const QUICK_COMMON: QuickAction[] = [
   Q('Đề xuất mua', ShoppingCart, '/purchase/new', '#0F766E', ['work', 'create']),
 ];
 
+/** Sếp / quản lý xem bảng tin thường xuyên → luôn là nút đầu tiên trong nhóm của vai trò. */
+const FEED_QUICK = Q('Bảng tin báo cáo', Newspaper, '/work', '#7C3AED', ['work', 'approve']);
+
 export function quickActionsFor(role: Role | null, p: PermissionSet | undefined) {
-  const own = (role ? QUICK_BY_ROLE[role] : []).filter((q) => canDo(p, q.need[0], q.need[1]));
+  const own = [FEED_QUICK, ...(role ? QUICK_BY_ROLE[role] : [])].filter((q) => canDo(p, q.need[0], q.need[1]));
   const common = QUICK_COMMON.filter((q) => canDo(p, q.need[0], q.need[1]));
   return { own, common };
 }
