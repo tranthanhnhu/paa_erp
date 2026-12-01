@@ -13,7 +13,7 @@
     "test:flows": "node tests/flows.mjs http://localhost:3000 ./test-results && VP=desktop node tests/flows.mjs http://localhost:3000 ./test-results",
     "dev:web": "vite",
     "dev:server": "tsx watch --tsconfig tsconfig.server.json server/index.ts",
-    "start": "node server.js",
+    "start": "node server.cjs",
     "seed": "tsx --tsconfig tsconfig.server.json server/seed-cli.ts",
     "db:generate": "drizzle-kit generate",
     "test:api": "node --test tests/api.test.mjs",
@@ -67,7 +67,7 @@
   "engines": {
     "node": ">=18.18"
   },
-  "main": "server.js",
+  "main": "server.cjs",
   "overrides": {
     "flatted": "^3.5.0",
     "esbuild": "^0.28.1"
