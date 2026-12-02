@@ -31,5 +31,7 @@ export function filterFor<T extends Partial<Collections>>(data: T, { user, perms
   if (out.settings && !acc) out.settings = out.settings.filter((r) => r.id !== 'assets' && r.id !== 'sharedSplit');
   // Chi phí từng lô: người phụ trách trồng trọt (sửa / xác nhận), kế toán, chủ trại — không gửi cho công nhân.
   if (out.plotCosts && !(canDo(perms, 'crop', 'edit') || canDo(perms, 'crop', 'confirm') || acc || canDo(perms, 'farm', 'approve'))) out.plotCosts = [];
+  // Sổ mua bán bò: chỉ quản trị / chủ trại.
+  if (out.trades && !(isAdmin || user.roles.includes('OWNER'))) out.trades = [];
   return out;
 }

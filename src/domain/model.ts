@@ -6,6 +6,7 @@ import type { User } from '@/mock/users';
 import type { Animal, HerdMovement } from '@/mock/herd';
 import type { FeedCheck, MixBatch } from '@/mock/feed';
 import type { MorningRound, VetSchedule, MedicalCase } from '@/mock/vet';
+import type { Trade } from './trade';
 import type { Plot, Fertilizing, Inspection, HarvestLog, Season, PlotCost } from '@/mock/crop';
 import type { Delegation, Routine, RoutineLog } from './org';
 import type { Item, StockLot, ToolLoan, StockTxn, FuelCount, WhCode } from '@/mock/warehouse';
@@ -95,6 +96,8 @@ export interface Collections {
   /** Mùa vụ từng lô + chi phí lô. */
   seasons: Season[];
   plotCosts: PlotCost[];
+  /** Sổ mua bán bò (src/domain/trade.ts). */
+  trades: Trade[];
 }
 
 export type CollKey = keyof Collections;
@@ -103,7 +106,7 @@ export type Rec<K extends CollKey> = Collections[K][number];
 export const COLL_KEYS: CollKey[] = [
   'users', 'perms', 'permLog', 'animals', 'movements', 'feedChecks', 'rounds', 'vetSchedules', 'medical', 'plots', 'fert', 'inspections',
   'harvests', 'items', 'lots', 'loans', 'txns', 'counts', 'fuelCounts', 'cash', 'cashLocks', 'attendance', 'reports', 'tasks', 'schedules',
-  'approvals', 'notifications', 'notifReads', 'settings', 'delegations', 'routines', 'routineLogs', 'mixes', 'seasons', 'plotCosts',
+  'approvals', 'notifications', 'notifReads', 'settings', 'delegations', 'routines', 'routineLogs', 'mixes', 'seasons', 'plotCosts', 'trades',
 ];
 
 /** Khóa chính của từng collection (perms khóa theo userId). */

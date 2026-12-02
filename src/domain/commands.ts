@@ -21,6 +21,7 @@ import type { User } from '@/mock/users';
 import type { Task, WorkReport } from '@/mock/work';
 import type { Approval } from '@/mock/approvals';
 import { stockOf, plotStock } from '@/lib/derive';
+import { tagKey } from './trade';
 import { PHOTO_URL_RE, type Collections, type CollKey, type Notification, type ChangeSet } from './model';
 
 // ===================== Hạ tầng =====================
@@ -1381,7 +1382,48 @@ const settingsReset = def({
 });
 
 // ===================== Danh sách lệnh =====================
+// ===================== Sổ mua bán bò =====================
+const tradeSave = def({
+  input: z.object({
+    id: id.optional(),
+    kind: z.enum(['mua', 'ban']),
+    at: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, 'Ngày giờ không hợp lệ'),
+    tag: text(40).min(1, 'Nhập mã con (số tai / STT)'),
+    breed: text(60).min(1, 'Nhập giống bò'),
+    weightKg: z.number().finite().min(0).max(3000),
+    amountLAK: z.number().finite().positive('Nhập số tiền').max(1e13),
+    party: text(120).optional(),
+    phone: text(30).optional(),
+    address: text(200).optional(),
+    note: text(300).optional(),
+  }),
+  reads: ['trades'],
+  allow: admin,
+  run: (st, inp, ctx) => {
+    const old = inp.id ? get(st.trades, inp.id, 'dòng') : undefined;
+    const key = tagKey(inp.tag);
+    // Mỗi con chỉ một dòng mua và một dòng bán — tránh ghép nhầm lãi lỗ.
+    const dup = st.trades.find((t) => t.id !== old?.id && t.kind === inp.kind && tagKey(t.tag) === key);
+    need(!dup, 409, `Con ${inp.tag} đã có dòng ${inp.kind === 'mua' ? 'mua' : 'bán'} (${dup?.at.replace('T', ' ')}) — sửa dòng đó thay vì thêm mới`);
+    const opt = (v?: string) => v || undefined;
+    const row = {
+      id: old?.id ?? ctx.id(inp.kind === 'mua' ? 'MB' : 'BB'), kind: inp.kind, at: inp.at, tag: inp.tag, breed: inp.breed, weightKg: inp.weightKg, amountLAK: Math.round(inp.amountLAK),
+      party: opt(inp.party), phone: opt(inp.phone), address: opt(inp.address), note: opt(inp.note), by: old?.by ?? ctx.user.id, createdAt: old?.createdAt ?? ctx.now,
+    };
+    return { put: { trades: [row] }, result: { id: row.id } };
+  },
+});
+
+const tradeDelete = def({
+  input: z.object({ id }),
+  reads: ['trades'],
+  allow: admin,
+  run: (st, inp) => ({ del: { trades: [get(st.trades, inp.id, 'dòng').id] } }),
+});
+
 export const COMMANDS = {
+  'trade.save': tradeSave,
+  'trade.delete': tradeDelete,
   'herd.move': herdMove,
   'herd.intake': herdIntake,
   'herd.reportDeath': herdReportDeath,

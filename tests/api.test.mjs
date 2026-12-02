@@ -480,3 +480,19 @@ test('quản trị: đặt cấp trên, chặn vòng lặp', async () => {
   const ok = await nhu.cmd('admin.updateUser', { ...base, managerId: 'u-huna' });
   assert.equal(ok.status, 200);
 });
+
+test('sổ mua bán bò: chỉ quản trị thấy & ghi; mỗi con một dòng mua / một dòng bán', async () => {
+  const huna = await as('huna');
+  const chien = await as('chien');
+  assert.equal((await boot(chien)).trades.length, 0, 'người ngoài quản trị không nhận dữ liệu sổ');
+  const row = { kind: 'mua', at: '2026-11-01T08:00', tag: 'T-API-1', breed: 'Brahman', weightKg: 200, amountLAK: 10_000_000 };
+  assert.equal((await chien.cmd('trade.save', row)).status, 403);
+  const buy = await huna.cmd('trade.save', row);
+  assert.equal(buy.status, 200, JSON.stringify(buy.data));
+  assert.equal((await huna.cmd('trade.save', { ...row, tag: ' t-api-1 ' })).status, 409, 'trùng dòng mua cùng mã (không phân biệt hoa thường)');
+  const sell = await huna.cmd('trade.save', { ...row, kind: 'ban', at: '2026-11-30T09:00', weightKg: 260, amountLAK: 13_500_000 });
+  assert.equal(sell.status, 200);
+  const t = (await boot(huna)).trades.filter((x) => x.tag === 'T-API-1');
+  assert.deepEqual(t.map((x) => x.kind).sort(), ['ban', 'mua']);
+  assert.equal((await huna.cmd('trade.delete', { id: buy.data.result.id })).status, 200);
+});

@@ -275,7 +275,13 @@ export const plotCosts = mysqlTable('plot_costs', {
   amountLAK: money('amount_lak').notNull(), by: s('by_user').notNull(), at: at('at').notNull(), sortPos: sortPos(),
 }, (t) => ({ pc_plot_idx: index('pc_plot_idx').on(t.plotId) }));
 
+export const trades = mysqlTable('trades', {
+  id: id(), kind: s('kind', 4).notNull(), at: at('at').notNull(), tag: s('tag', 40).notNull(), breed: s('breed', 60).notNull(),
+  weightKg: double('weight_kg').notNull(), amountLAK: money('amount_lak').notNull(), party: s('party', 120), phone: s('phone', 30),
+  address: s('address', 200), note: s('note', 300), by: s('by_user').notNull(), createdAt: at('created_at').notNull(), sortPos: sortPos(),
+}, (t) => ({ tr_tag_idx: index('tr_tag_idx').on(t.tag), tr_at_idx: index('tr_at_idx').on(t.at) }));
+
 export const TABLES = {
   users, perms, permLog, animals, movements, feedChecks, rounds, vetSchedules, medical, plots, fert, inspections, harvests, items, lots, loans, txns, counts,
-  fuelCounts, cash, cashLocks, attendance, reports, tasks, schedules, approvals, notifications, notifReads, settings, delegations, routines, routineLogs, mixes, seasons, plotCosts,
+  fuelCounts, cash, cashLocks, attendance, reports, tasks, schedules, approvals, notifications, notifReads, settings, delegations, routines, routineLogs, mixes, seasons, plotCosts, trades,
 } as const;

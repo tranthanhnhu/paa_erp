@@ -1,6 +1,7 @@
 // Dữ liệu ban đầu.
 //  - demo  : dữ liệu mẫu đầy đủ (400 con, kho, thu chi T11…), ngày mẫu dịch theo ngày hôm nay.
 //  - clean : chỉ danh mục để đưa vào dùng thật (tài khoản, quyền, lô trồng, danh mục kho tồn = 0).
+import { TRADES_SEED } from '../../src/mock/trade';
 import bcrypt from 'bcryptjs';
 import { sql } from 'drizzle-orm';
 import { USERS } from '../../src/mock/users';
@@ -109,6 +110,7 @@ export function demoCollections(): Collections {
     mixes: MIX_BATCHES_SEED,
     seasons: SEASONS_SEED,
     plotCosts: PLOT_COSTS_SEED,
+    trades: TRADES_SEED,
   };
 }
 

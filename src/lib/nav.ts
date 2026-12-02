@@ -206,6 +206,7 @@ export const MODULE_LINKS: Record<ModuleKey, { label: string; to: string; need?:
   admin: [
     { id: 'I01', label: 'Tài khoản & phân quyền', to: '/admin' },
     { id: 'I02', label: 'Danh mục', to: '/admin/catalog' },
+    { id: 'I04', label: 'Sổ mua bán bò (lãi lỗ)', to: '/admin/trades' },
   ],
 };
 
@@ -220,7 +221,7 @@ const ROUTES = [
   '/warehouse', '/warehouse/txns', '/warehouse/count', '/warehouse/report', '/warehouse/lots', '/warehouse/loans', '/warehouse/fuel', '/warehouse/tanks', '/warehouse/items', '/warehouse/qr',
   '/accounting', '/accounting/attendance', '/accounting/assets', '/accounting/shared', '/accounting/costing',
   '/cash', '/cash/book', '/work', '/work/tasks', '/work/routines', '/work/team', '/work/delegation', '/work/issues',
-  '/reports', '/reports/library', '/reports/schedules', '/admin', '/admin/catalog',
+  '/reports', '/reports/library', '/reports/schedules', '/admin', '/admin/catalog', '/admin/trades',
 ];
 const ROUTE_SET = new Set(ROUTES);
 

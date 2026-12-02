@@ -23,6 +23,7 @@ const acc = () => import('@/screens/accounting');
 const cash = () => import('@/screens/cash');
 const work = () => import('@/screens/work');
 const rep = () => import('@/screens/reports');
+const trade = () => import('@/screens/trade');
 const adm = () => import('@/screens/admin');
 const scan = () => import('@/screens/scan');
 const cat = () => import('@/screens/catalog');
@@ -47,7 +48,7 @@ const S = {
   H07: lz(cash, 'CashNew'), H08: lz(cash, 'CashBook'),
   K01: lz(work, 'ReportNew'), K02: lz(work, 'ReportFeed'), K03: lz(work, 'ReportDetail'), K04: lz(work, 'Tasks'), K04N: lz(work, 'TaskNew'), K05: lz(work, 'Issues'), K06: lz(team, 'Routines'), K07: lz(team, 'Team'), K08: lz(team, 'DelegationScreen'),
   L01: lz(rep, 'ExecDashboard'), L02: lz(rep, 'Library'), L03: lz(rep, 'ReportView'), L04: lz(rep, 'Schedules'),
-  I01: lz(adm, 'Users'), I01N: lz(adm, 'UserNew'), I02: lz(cat, 'Catalog'), I03: lz(adm, 'PermissionEditor'),
+  I01: lz(adm, 'Users'), I01N: lz(adm, 'UserNew'), I02: lz(cat, 'Catalog'), I04: lz(trade, 'TradeBook'), I03: lz(adm, 'PermissionEditor'),
 };
 
 function Guard({ mod, level = 'view', any, children }: { mod: ModuleKey; level?: Level; any?: Level[]; children: ReactNode }) {
@@ -224,6 +225,7 @@ function AppRoutes() {
           <Route path="/admin/users/new" element={g('admin', <S.I01N />, 'edit')} />
           <Route path="/admin/users/:id/perms" element={g('admin', <S.I03 />, 'edit')} />
           <Route path="/admin/catalog" element={g('admin', <S.I02 />)} />
+          <Route path="/admin/trades" element={g('admin', <S.I04 />)} />
 
           <Route path="*" element={<S.NotFound />} />
         </Routes>
