@@ -101,8 +101,8 @@ export function TradeBook() {
       actions={s.trades.length ? <Button size="sm" variant="secondary" icon={FileSpreadsheet} onClick={exportExcel}>Excel</Button> : undefined}>
       {canEdit && (
         <div className="grid grid-cols-2 gap-2.5">
-          <Button size="lg" icon={ArrowDownToLine} onClick={() => setEdit('mua')}>Mua vào</Button>
-          <Button size="lg" icon={ArrowUpFromLine} className="bg-[#a8793f]! text-white! hover:bg-[#8f6533]!" onClick={() => setEdit('ban')}>Bán ra</Button>
+          <Button size="lg" icon={ArrowDownToLine} className="rounded-[25px]!" onClick={() => setEdit('mua')}>Mua vào</Button>
+          <Button size="lg" icon={ArrowUpFromLine} className="rounded-[25px]! bg-[#a8793f]! text-white! hover:bg-[#8f6533]!" onClick={() => setEdit('ban')}>Bán ra</Button>
         </div>
       )}
 
