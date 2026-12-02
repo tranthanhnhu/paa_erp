@@ -148,11 +148,11 @@ export function TradeBook() {
       ) : view === 'so' ? (
         shownRows.length ? (
           <Grid min={1000}>
-            <thead><tr>{['STT', 'Ngày giờ', 'Loại', 'Giống', 'Giới tính', 'Cân (kg)', 'Số tiền (₭)', 'Chi phí (₭)', 'Người đi', 'Chủ / khách', 'SĐT', 'Địa chỉ', 'Ghi chú', 'Ảnh', ''].map((h, i) => <Th key={h || i} num={i === 0 || i === 5 || i === 6 || i === 7} sticky={i === 0}>{h}</Th>)}</tr></thead>
+            <thead><tr>{['STT', 'Ngày giờ', 'Loại', 'Giống', 'Giới tính', 'Cân (kg)', 'Số tiền (₭)', 'Chi phí (₭)', 'Người đi', 'Chủ / khách', 'SĐT', 'Địa chỉ', 'Ghi chú', ''].map((h, i) => <Th key={h || i} num={i === 5 || i === 6 || i === 7} sticky={i === 0}>{h}</Th>)}</tr></thead>
             <tbody>
               {shownRows.map(({ t, stt }) => (
                 <tr key={t.id} onClick={canEdit ? () => setEdit(t) : undefined} className={cn('border-t border-line', canEdit && 'cursor-pointer hover:bg-surface-2')} data-testid="trade-row">
-                  <Td num sticky className="text-muted">{stt}</Td>
+                  <Td sticky className="py-1.5 text-muted"><span className="flex items-center gap-2"><PhotoCell urls={t.photos ?? []} at={t.at} /><span className="num">{stt}</span></span></Td>
                   <Td>{when(t.at)}</Td>
                   <Td><span className={cn('rounded-md px-1.5 py-0.5 text-[13px] font-bold', KIND[t.kind].cls)}>{KIND[t.kind].label}</span></Td>
                   <Td>{t.breed}</Td>
@@ -165,7 +165,6 @@ export function TradeBook() {
                   <Td>{t.phone ?? ''}</Td>
                   <Td className="max-w-56 truncate">{t.address ?? ''}</Td>
                   <Td className="max-w-56 truncate">{t.note ?? ''}</Td>
-                  <Td className="overflow-visible">{t.photos?.length ? <PhotoCell urls={t.photos} at={t.at} /> : ''}</Td>
                   <Td>{canEdit && <button type="button" aria-label={`Xoá dòng ${stt}`} onClick={(e) => { e.stopPropagation(); setDel(t); }} className="grid size-9 place-items-center rounded-[10px] text-muted hover:bg-red-50 hover:text-danger"><Trash2 className="size-4" /></button>}</Td>
                 </tr>
               ))}
@@ -178,7 +177,6 @@ export function TradeBook() {
           <tbody>{shownLots.map((l) => <LotRow key={l.key} l={l} onOpen={canEdit ? setEdit : undefined} />)}</tbody>
         </Grid>
       ) : <Card><EmptyState icon={Search} title="Không có con nào trong khoảng ngày này" /></Card>}
-      <p className="text-caption text-muted">Bấm một dòng để sửa, bấm 🗑 để xoá. Lãi = giá bán − giá mua − chi phí phát sinh (phí đi mua, xăng dầu, xe…) của con đó; chưa trừ thức ăn, thuốc, công nuôi.</p>
 
       {edit && <TradeSheet key={typeof edit === 'string' ? edit : edit.id} init={edit} lots={lots} onClose={closeEdit} />}
       {del && (
@@ -249,7 +247,7 @@ function LotRow({ l, onOpen }: { l: TradeLot; onOpen?: (t: Trade) => void }) {
   const open = onOpen ? () => onOpen((l.sell ?? l.buy)!) : undefined;
   return (
     <tr onClick={open} className={cn('border-t border-line', open && 'cursor-pointer hover:bg-surface-2')} data-testid="lot-row">
-      <Td sticky className="font-semibold text-muted">#{l.no}</Td>
+      <Td sticky className="py-1.5 font-semibold text-muted"><span className="flex items-center gap-2"><PhotoCell urls={l.buy?.photos?.length ? l.buy.photos : (l.sell?.photos ?? [])} at={(l.buy ?? l.sell)!.at} /><span>#{l.no}</span></span></Td>
       <Td>{l.breed}</Td>
       <Td>{l.sex ? SEX_LABEL[l.sex] : ''}</Td>
       <Td>{l.buy ? fmtDM(l.buy.at.slice(0, 10)) : <span className="text-danger">thiếu</span>}</Td>
@@ -464,6 +462,10 @@ function StaffSelect({ value, onChange, options }: { value: string; onChange: (v
 
 /** Ô ảnh trong bảng: rê chuột (PC) hiện ảnh nhỏ; bấm (cả điện thoại) mở xem to. */
 function PhotoCell({ urls, at }: { urls: string[]; at: string }) {
+  if (!urls.length) return <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-[10px] bg-surface-2 text-muted/50"><Camera className="size-4" /></span>;
+  return <PhotoThumb urls={urls} at={at} />;
+}
+function PhotoThumb({ urls, at }: { urls: string[]; at: string }) {
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const view = (i: number) => useLightbox.getState().open(urls.map((u) => ({ src: u, label: 'Ảnh bò', at: new Date(at) })), i);
   // Ảnh xem trước vẽ ở lớp nổi (fixed) để không bị khung bảng cuộn ngang che mất.
@@ -471,8 +473,9 @@ function PhotoCell({ urls, at }: { urls: string[]; at: string }) {
   return (
     <>
       <button type="button" aria-label={`Xem ${urls.length} ảnh`} onClick={(e) => { e.stopPropagation(); view(0); }} onMouseEnter={show} onMouseLeave={() => setPos(null)}
-        className="inline-flex h-9 items-center gap-1 rounded-[10px] bg-surface-2 px-2.5 text-[13px] font-semibold text-ink-2 hover:bg-brand-50 hover:text-brand-700">
-        <Camera className="size-4" />{urls.length}
+        className="relative size-11 shrink-0 overflow-hidden rounded-[10px] bg-surface-2 ring-1 ring-line hover:ring-brand-600">
+        <img src={urls[0]} alt="" loading="lazy" className="size-full object-cover" />
+        {urls.length > 1 && <span aria-hidden className="absolute right-0 bottom-0 rounded-tl-md bg-black/60 px-1 text-[10px] font-bold text-white">+{urls.length - 1}</span>}
       </button>
       {pos && createPortal(
         <span className="pointer-events-none fixed z-[70] hidden gap-1 rounded-[10px] border border-line bg-surface p-1 shadow-xl md:flex"
