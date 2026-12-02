@@ -1,12 +1,12 @@
 import {
-  LayoutDashboard, Beef, Stethoscope, Wheat, Sprout, Warehouse, Calculator, Wallet, MessageSquareText, Newspaper, FileDown, ShieldCheck,
+  LayoutDashboard, Beef, Stethoscope, Wheat, Sprout, Warehouse, Calculator, Wallet, MessageSquareText, Newspaper, HandCoins, FileDown, ShieldCheck,
   ArrowLeftRight, ScanLine, ClipboardPlus, Syringe, Lock, Camera, ArrowDownToLine, ArrowUpFromLine, ClipboardCheck, Fuel, Wrench,
   Receipt, UserCheck, BadgeCheck, Bell, UserPlus, Users, Utensils, BookOpen, HeartPulse, Scissors, Search, Leaf, Skull, BadgeDollarSign, Blend, ShoppingCart, Repeat,
   type LucideIcon,
 } from 'lucide-react';
 import type { ModuleKey, Level, Role, PermissionSet } from './permissions';
 import { MODULE_BY_KEY } from './permissions';
-import type { Dept, DeptKey } from '@/domain/org';
+import { DEPTS, type Dept, type DeptKey } from '@/domain/org';
 import { canDo } from './permissions';
 
 export const MODULE_ICON: Record<ModuleKey, LucideIcon> = {
@@ -32,11 +32,14 @@ export const DEPT_ICON: Record<DeptKey, LucideIcon> = {
   tai_chinh: Calculator,
   cong_viec: MessageSquareText,
   quan_tri: ShieldCheck,
+  mua_ban: HandCoins,
 };
 
 /** Đường dẫn đang mở thuộc bộ phận nào (để tô sáng menu). */
 export function deptActive(d: Dept, path: string): boolean {
   if (path === d.home) return true;
+  // Trang được đưa ra menu chính (vd Sổ mua bán bò) chỉ sáng mục của chính nó.
+  if (d.page || DEPTS.some((x) => x.page && (path === x.home || path.startsWith(`${x.home}/`)))) return false;
   if (d.key === 'tai_chinh' && path.startsWith('/purchase')) return true;
   return d.modules.some((m) => {
     const base = MODULE_BY_KEY[m].path;
@@ -97,6 +100,7 @@ export const QUICK_BY_ROLE: Record<Role, QuickAction[]> = {
     Q('Việc định kỳ', Repeat, '/work/routines', '#7C3AED', ['work', 'approve']),
   ],
   ADMIN: [
+    Q('Mua / bán bò', HandCoins, '/admin/trades', '#B45309', ['admin', 'edit']),
     Q('Thêm tài khoản', UserPlus, '/admin/users/new', '#334155', ['admin', 'edit']),
     Q('Phân quyền', ShieldCheck, '/admin', '#334155', ['admin', 'edit']),
   ],
@@ -236,6 +240,7 @@ const PARENT_RULES: [RegExp, string][] = [
   [/^\/reports\/view\//, '/reports/library'],
   [/^\/feed\/rations\//, '/feed'],
   [/^\/cash\/new$/, '/cash/book'],
+  [/^\/admin\/trades$/, '/'],
 ];
 
 /** Trang gốc của module (/herd, /purchase…) → trang bộ phận chứa nó. */

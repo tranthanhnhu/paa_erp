@@ -97,5 +97,14 @@ export function tradeSummary(trades: readonly Trade[], lots: readonly TradeLot[]
   };
 }
 
+/** Giống hay mua — chọn nhanh; vẫn tự nhập được giống khác. */
+export const BREEDS = ['Bò Thái', 'Bò 3B', 'Bò cỏ', 'Bò lai', 'Bò Wagyu'];
+
+/** Mã con tự động: số thứ tự tiếp theo (lấy số lớn nhất đang có + 1) — người dùng không phải nhập. */
+export function nextTag(trades: readonly Trade[]): string {
+  const max = trades.reduce((m, t) => Math.max(m, Number(/(\d+)\s*$/.exec(t.tag)?.[1] ?? 0)), 0);
+  return String(max + 1);
+}
+
 /** Mã con đang nuôi (đã mua, chưa bán) — để chọn nhanh khi ghi dòng bán. */
 export const openTags = (lots: readonly TradeLot[]) => lots.filter((l) => l.status === 'dang_nuoi');

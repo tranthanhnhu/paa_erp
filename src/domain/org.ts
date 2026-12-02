@@ -4,7 +4,7 @@ import { canDo, type Level, type ModuleKey, type PermissionSet } from '@/lib/per
 import type { User } from '@/mock/users';
 
 // ===================== Bộ phận (menu chính) =====================
-export type DeptKey = 'dieu_hanh' | 'bo' | 'thu_y' | 'trong_trot' | 'kho' | 'tai_chinh' | 'cong_viec' | 'quan_tri';
+export type DeptKey = 'dieu_hanh' | 'bo' | 'thu_y' | 'trong_trot' | 'kho' | 'tai_chinh' | 'cong_viec' | 'quan_tri' | 'mua_ban';
 
 export interface Dept {
   key: DeptKey;
@@ -15,10 +15,13 @@ export interface Dept {
   modules: ModuleKey[];
   /** Trang mở khi bấm vào bộ phận. */
   home: string;
+  /** Mục chính là một trang (không phải nhóm module) — không dùng để suy ra bộ phận của module. */
+  page?: boolean;
 }
 
 export const DEPTS: Dept[] = [
   { key: 'dieu_hanh', name: 'Điều hành', color: '#166534', desc: 'Tổng quan trại, phê duyệt, cảnh báo, báo cáo', modules: ['farm', 'reports'], home: '/d/dieu_hanh' },
+  { key: 'mua_ban', name: 'Sổ mua bán bò', color: '#B45309', desc: 'Ghi mua vào, bán ra — tự tính lãi từng con', modules: ['admin'], home: '/admin/trades', page: true },
   { key: 'bo', name: 'Bò & thức ăn', color: '#92400E', desc: 'Đàn, chuồng, chế độ ăn, phối trộn, cho ăn', modules: ['herd', 'feed'], home: '/d/bo' },
   { key: 'thu_y', name: 'Thú y & ATSH', color: '#DC2626', desc: 'Đánh giá đàn, ca bệnh, tiêm phòng, ngừng thuốc', modules: ['vet'], home: '/d/thu_y' },
   { key: 'trong_trot', name: 'Trồng trọt', color: '#65A30D', desc: 'Vùng trồng, mùa vụ, thu hoạch, chi phí, năng suất', modules: ['crop'], home: '/d/trong_trot' },
@@ -28,7 +31,7 @@ export const DEPTS: Dept[] = [
   { key: 'quan_tri', name: 'Quản trị', color: '#334155', desc: 'Tài khoản, phân quyền, danh mục', modules: ['admin'], home: '/d/quan_tri' },
 ];
 export const DEPT = Object.fromEntries(DEPTS.map((d) => [d.key, d])) as Record<DeptKey, Dept>;
-export const deptOfModule = (m: ModuleKey): Dept => DEPTS.find((d) => d.modules.includes(m)) ?? DEPTS[0];
+export const deptOfModule = (m: ModuleKey): Dept => DEPTS.find((d) => !d.page && d.modules.includes(m)) ?? DEPTS[0];
 
 // ===================== Mảng việc (giao lại / ủy quyền) =====================
 export interface WorkArea {

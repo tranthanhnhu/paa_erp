@@ -10,7 +10,7 @@ import { uploadPhoto } from '@/lib/api';
 import { isPhotoUrl } from '@/domain/model';
 
 // ===================== Bottom sheet (mobile) / dialog (desktop) =====================
-export function Sheet({ open, onClose, title, children, footer, size = 'md' }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; footer?: ReactNode; size?: 'md' | 'lg' }) {
+export function Sheet({ open, onClose, title, children, footer, size = 'md' }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; footer?: ReactNode; size?: 'md' | 'lg' | 'xl' }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -39,7 +39,7 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md' }: {
         tabIndex={-1}
         className={cn(
           'relative flex max-h-[92dvh] w-full animate-sheet-up flex-col rounded-t-[22px] bg-surface shadow-2xl outline-none md:rounded-[20px]',
-          size === 'lg' ? 'md:max-w-2xl' : 'md:max-w-lg',
+          size === 'xl' ? 'md:max-w-4xl' : size === 'lg' ? 'md:max-w-2xl' : 'md:max-w-lg',
         )}
       >
         <div className="mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-line md:hidden" aria-hidden />
