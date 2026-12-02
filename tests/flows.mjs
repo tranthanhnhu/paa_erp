@@ -532,7 +532,8 @@ await step('Sổ mua bán bò: mua có ảnh + người đi mua (mã con tự t�
   await sheet().locator('[data-testid=pick-lot]', { hasText: `#${tag} ·` }).click();
   await sheet().getByLabel('Số tiền', { exact: true }).fill('26000000');
   assert.match(await sheet().locator('[data-testid=profit-preview]').innerText(), /lãi \+6\.000\.000/);
-  await sheet().locator('button', { hasText: '+ Xăng dầu' }).click();
+  await sheet().locator('button', { hasText: '+ Thêm chi phí' }).click();
+  await sheet().getByLabel('Loại chi phí 1').selectOption('Xăng dầu');
   await sheet().getByLabel('Tiền chi phí 1').fill('500000');
   assert.match(await sheet().locator('[data-testid=profit-preview]').innerText(), /lãi \+5\.500\.000/, 'lãi trừ chi phí');
   await sheet().locator('button', { hasText: /^LƯU$/ }).click();

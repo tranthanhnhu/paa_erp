@@ -370,17 +370,17 @@ function CostsEditor({ kind, costs, onChange }: { kind: TradeKind; costs: { desc
       </div>
       {costs.map((c, i) => (
         <div key={i} className="grid grid-cols-[1fr_8.5rem_auto] items-center gap-2 md:grid-cols-[1fr_12rem_auto]">
-          <Input aria-label={`Nội dung chi phí ${i + 1}`} value={c.desc} onChange={(e) => set(i, { desc: e.target.value })} placeholder="Nội dung" />
+          {COST_PRESETS.includes(c.desc) ? (
+            <Select label={`Loại chi phí ${i + 1}`} value={c.desc} onChange={(v) => set(i, { desc: v === '__other' ? '' : v })}
+              options={[...COST_PRESETS.map((p) => ({ value: p, label: p })), { value: '__other', label: 'Khác (gõ nội dung)…' }]} />
+          ) : (
+            <Input aria-label={`Nội dung chi phí ${i + 1}`} value={c.desc} onChange={(e) => set(i, { desc: e.target.value })} placeholder="Nội dung chi phí" autoFocus={!c.desc} />
+          )}
           <MoneyInput label={`Tiền chi phí ${i + 1}`} value={c.amount} onChange={(v) => set(i, { amount: v })} />
           <button type="button" aria-label="Bỏ chi phí này" onClick={() => onChange(costs.filter((_, j) => j !== i))} className="grid size-11 place-items-center rounded-lg text-muted hover:bg-red-50 hover:text-danger"><Trash2 className="size-4" /></button>
         </div>
       ))}
-      <div className="flex flex-wrap gap-2">
-        {COST_PRESETS.map((p) => (
-          <button key={p} type="button" onClick={() => onChange([...costs, { desc: p, amount: 0 }])} className="rounded-full border border-dashed border-line px-3 py-1.5 text-[14px] font-semibold text-ink-2 hover:bg-surface-2">+ {p}</button>
-        ))}
-        <button type="button" onClick={() => onChange([...costs, { desc: '', amount: 0 }])} className="rounded-full border border-dashed border-line px-3 py-1.5 text-[14px] font-semibold text-brand-700 hover:bg-surface-2 dark:text-brand-600">+ Khác</button>
-      </div>
+      <button type="button" onClick={() => onChange([...costs, { desc: COST_PRESETS[0], amount: 0 }])} className="text-[15px] font-semibold text-brand-700 dark:text-brand-600">+ Thêm chi phí</button>
     </div>
   );
 }
