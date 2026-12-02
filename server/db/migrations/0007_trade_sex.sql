@@ -1,0 +1,1 @@
+ALTER TABLE `trades` ADD `sex` varchar(4);

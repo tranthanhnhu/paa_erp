@@ -516,7 +516,8 @@ await step('Sổ mua bán bò: mua có ảnh + người đi mua (mã con tự t�
   await loginAs('Huna');
   await go('/admin/trades');
   await page.locator('button', { hasText: 'Mua vào' }).first().click();
-  await sheet().locator('button', { hasText: 'Bò Wagyu' }).click();
+  await sheet().getByLabel('Giống', { exact: true }).selectOption('Bò Wagyu');
+  await sheet().getByRole('tab', { name: 'Cái' }).click();
   await sheet().getByLabel('Cân').fill('300');
   await sheet().getByLabel('Số tiền', { exact: true }).fill('20000000');
   await addPhoto(sheet());
@@ -540,6 +541,7 @@ await step('Sổ mua bán bò: mua có ảnh + người đi mua (mã con tự t�
   await idle();
   await page.locator('button', { hasText: 'Lãi lỗ theo con' }).click();
   assert.match(await page.locator('[data-testid=lot-row]', { hasText: new RegExp(`^#${tag}(?!\\d)`) }).innerText(), /\+5\.500\.000/);
+  assert.match(await page.locator("[data-testid=lot-row]", { hasText: new RegExp(`^#${tag}(?!\\d)`) }).innerText(), /Bò Wagyu\s+Cái/, "có giới tính");
   // Xoá dòng nhập sai ngay trên bảng
   await page.locator('button', { hasText: 'Sổ ghi' }).click();
   const n = await page.locator('[data-testid=trade-row]').count();

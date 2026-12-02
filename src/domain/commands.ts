@@ -1390,6 +1390,7 @@ const tradeSave = def({
     at: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, 'Ngày giờ không hợp lệ'),
     tag: text(40).min(1, 'Nhập mã con (số tai / STT)'),
     breed: text(60).min(1, 'Nhập giống bò'),
+    sex: z.enum(['duc', 'cai']).optional(),
     weightKg: z.number().finite().min(0).max(3000),
     amountLAK: z.number().finite().positive('Nhập số tiền').max(1e13),
     party: text(120).optional(),
@@ -1410,7 +1411,7 @@ const tradeSave = def({
     need(!dup, 409, `Con ${inp.tag} đã có dòng ${inp.kind === 'mua' ? 'mua' : 'bán'} (${dup?.at.replace('T', ' ')}) — sửa dòng đó thay vì thêm mới`);
     const opt = (v?: string) => v || undefined;
     const row = {
-      id: old?.id ?? ctx.id(inp.kind === 'mua' ? 'MB' : 'BB'), kind: inp.kind, at: inp.at, tag: inp.tag, breed: inp.breed, weightKg: inp.weightKg, amountLAK: Math.round(inp.amountLAK),
+      id: old?.id ?? ctx.id(inp.kind === 'mua' ? 'MB' : 'BB'), kind: inp.kind, at: inp.at, tag: inp.tag, breed: inp.breed, sex: inp.sex, weightKg: inp.weightKg, amountLAK: Math.round(inp.amountLAK),
       party: opt(inp.party), phone: opt(inp.phone), address: opt(inp.address), note: opt(inp.note), staff: opt(inp.staff), photos: inp.photos ?? [], costs: (inp.costs ?? []).map((x) => ({ desc: x.desc, amountLAK: Math.round(x.amountLAK) })), by: old?.by ?? ctx.user.id, createdAt: old?.createdAt ?? ctx.now,
     };
     return { put: { trades: [row] }, result: { id: row.id } };

@@ -3,6 +3,8 @@
 // Thuần TypeScript: dùng chung trình duyệt + máy chủ.
 
 export type TradeKind = 'mua' | 'ban';
+export type TradeSex = 'duc' | 'cai';
+export const SEX_LABEL: Record<TradeSex, string> = { duc: 'Đực', cai: 'Cái' };
 
 export interface Trade {
   id: string;
@@ -12,6 +14,8 @@ export interface Trade {
   /** Mã con (số tai / số thứ tự trên con bò) — dùng để ghép mua ↔ bán. */
   tag: string;
   breed: string;
+  /** Giới tính: đực / cái (tuỳ chọn). */
+  sex?: TradeSex;
   weightKg: number;
   amountLAK: number;
   /** Nhân viên đi mua / đi bán. */
@@ -48,6 +52,7 @@ export interface TradeLot {
   no: number;
   tag: string;
   breed: string;
+  sex?: TradeSex;
   buy?: Trade;
   sell?: Trade;
   status: LotStatus;
@@ -74,7 +79,7 @@ export function tradeLots(trades: readonly Trade[]): TradeLot[] {
     const buy = sorted.find((t) => t.kind === 'mua');
     const sell = [...sorted].reverse().find((t) => t.kind === 'ban');
     const first = buy ?? sell!;
-    const lot: TradeLot = { key, no: 0, tag: first.tag.trim(), breed: (buy ?? sell)!.breed, buy, sell, status: sell ? (buy ? 'da_ban' : 'thieu_mua') : 'dang_nuoi', cost: costOf(buy) + costOf(sell) };
+    const lot: TradeLot = { key, no: 0, tag: first.tag.trim(), breed: (buy ?? sell)!.breed, sex: buy?.sex ?? sell?.sex, buy, sell, status: sell ? (buy ? 'da_ban' : 'thieu_mua') : 'dang_nuoi', cost: costOf(buy) + costOf(sell) };
     if (buy && sell) {
       lot.profit = sell.amountLAK - buy.amountLAK - lot.cost;
       lot.days = Math.max(0, dayDiff(buy.at, sell.at));

@@ -276,7 +276,7 @@ export const plotCosts = mysqlTable('plot_costs', {
 }, (t) => ({ pc_plot_idx: index('pc_plot_idx').on(t.plotId) }));
 
 export const trades = mysqlTable('trades', {
-  id: id(), kind: s('kind', 4).notNull(), at: at('at').notNull(), tag: s('tag', 40).notNull(), breed: s('breed', 60).notNull(),
+  id: id(), kind: s('kind', 4).notNull(), at: at('at').notNull(), tag: s('tag', 40).notNull(), breed: s('breed', 60).notNull(), sex: s('sex', 4).$type<'duc' | 'cai'>(),
   weightKg: double('weight_kg').notNull(), amountLAK: money('amount_lak').notNull(), party: s('party', 120), phone: s('phone', 30),
   address: s('address', 200), note: s('note', 300), staff: s('staff', 80), photos: json<string[]>('photos'), costs: json<{ desc: string; amountLAK: number }[]>('costs'), by: s('by_user').notNull(), createdAt: at('created_at').notNull(), sortPos: sortPos(),
 }, (t) => ({ tr_tag_idx: index('tr_tag_idx').on(t.tag), tr_at_idx: index('tr_at_idx').on(t.at) }));
