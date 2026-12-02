@@ -44,6 +44,8 @@ export const LOT_STATUS_LABEL: Record<LotStatus, string> = { dang_nuoi: 'Đang n
 /** Một con: dòng mua + dòng bán (nếu có) và kết quả. */
 export interface TradeLot {
   key: string;
+  /** Số thứ tự con hiển thị (1, 2, 3… theo ngày mua) — tự dồn lại khi xoá dòng nhập nhầm. */
+  no: number;
   tag: string;
   breed: string;
   buy?: Trade;
@@ -72,7 +74,7 @@ export function tradeLots(trades: readonly Trade[]): TradeLot[] {
     const buy = sorted.find((t) => t.kind === 'mua');
     const sell = [...sorted].reverse().find((t) => t.kind === 'ban');
     const first = buy ?? sell!;
-    const lot: TradeLot = { key, tag: first.tag.trim(), breed: (buy ?? sell)!.breed, buy, sell, status: sell ? (buy ? 'da_ban' : 'thieu_mua') : 'dang_nuoi', cost: costOf(buy) + costOf(sell) };
+    const lot: TradeLot = { key, no: 0, tag: first.tag.trim(), breed: (buy ?? sell)!.breed, buy, sell, status: sell ? (buy ? 'da_ban' : 'thieu_mua') : 'dang_nuoi', cost: costOf(buy) + costOf(sell) };
     if (buy && sell) {
       lot.profit = sell.amountLAK - buy.amountLAK - lot.cost;
       lot.days = Math.max(0, dayDiff(buy.at, sell.at));
@@ -80,6 +82,8 @@ export function tradeLots(trades: readonly Trade[]): TradeLot[] {
     }
     lots.push(lot);
   }
+  const first = (l: TradeLot) => (l.buy ?? l.sell)!.at;
+  [...lots].sort((a, b) => (first(a) < first(b) ? -1 : first(a) > first(b) ? 1 : a.key < b.key ? -1 : 1)).forEach((l, i) => { l.no = i + 1; });
   return lots.sort((a, b) => ((a.sell ?? a.buy)!.at < (b.sell ?? b.buy)!.at ? 1 : -1));
 }
 

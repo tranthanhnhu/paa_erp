@@ -521,7 +521,8 @@ await step('Sổ mua bán bò: mua có ảnh + người đi mua (mã con tự t�
   await sheet().getByLabel('Số tiền', { exact: true }).fill('20000000');
   await addPhoto(sheet());
   await sheet().locator('button', { hasText: /Thêm thông tin chủ bò/ }).click();
-  await sheet().getByLabel('Tên').fill('Anh Flow Test');
+  await sheet().getByLabel('Tên chủ bò').fill('Anh Flow Test');
+  await sheet().getByLabel('Người đi').selectOption({ index: 2 });
   const title = await sheet().locator('h2').first().innerText();
   const tag = /#(\d+)/.exec(title)?.[1];
   assert.ok(tag, `tiêu đề có mã con tự động: ${title}`);
@@ -537,7 +538,7 @@ await step('Sổ mua bán bò: mua có ảnh + người đi mua (mã con tự t�
   await sheet().locator('button', { hasText: /^LƯU$/ }).click();
   await idle();
   await page.locator('button', { hasText: 'Lãi lỗ theo con' }).click();
-  assert.match(await page.locator('[data-testid=lot-row]', { hasText: `#${tag}` }).innerText(), /\+5\.500\.000/);
+  assert.match(await page.locator('[data-testid=lot-row]', { hasText: new RegExp(`^#${tag}(?!\\d)`) }).innerText(), /\+5\.500\.000/);
   // Xoá dòng nhập sai ngay trên bảng
   await page.locator('button', { hasText: 'Sổ ghi' }).click();
   const n = await page.locator('[data-testid=trade-row]').count();
