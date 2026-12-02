@@ -102,7 +102,7 @@ export function TradeBook() {
       {canEdit && (
         <div className="grid grid-cols-2 gap-2.5">
           <Button size="lg" icon={ArrowDownToLine} onClick={() => setEdit('mua')}>Mua vào</Button>
-          <Button size="lg" icon={ArrowUpFromLine} className="bg-amber-500! text-white! hover:bg-amber-600!" onClick={() => setEdit('ban')}>Bán ra</Button>
+          <Button size="lg" icon={ArrowUpFromLine} className="bg-[#a8793f]! text-white! hover:bg-[#8f6533]!" onClick={() => setEdit('ban')}>Bán ra</Button>
         </div>
       )}
 
@@ -115,7 +115,7 @@ export function TradeBook() {
           <span className="flex-1 md:hidden" />
           {tIn.length > 0 && (
             <button type="button" aria-pressed={chart} onClick={() => setChart(!chart)} data-testid="toggle-chart"
-              className={cn('inline-flex h-10 items-center gap-1.5 rounded-[10px] border px-3 text-[14px] font-semibold', chart ? 'border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-600/15 dark:text-brand-600' : 'border-line bg-surface text-ink-2')}>
+              className={cn('inline-flex h-10 items-center gap-1.5 rounded-[12px] border px-3 text-[14px] font-semibold', chart ? 'border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-600/15 dark:text-brand-600' : 'border-line bg-surface text-ink-2')}>
               <ChartColumn className="size-4" />{chart ? 'Ẩn biểu đồ' : 'Biểu đồ'}
             </button>
           )}
@@ -166,7 +166,7 @@ export function TradeBook() {
                   <Td className="max-w-56 truncate">{t.address ?? ''}</Td>
                   <Td className="max-w-56 truncate">{t.note ?? ''}</Td>
                   <Td className="overflow-visible">{t.photos?.length ? <PhotoCell urls={t.photos} at={t.at} /> : ''}</Td>
-                  <Td>{canEdit && <button type="button" aria-label={`Xoá dòng ${stt}`} onClick={(e) => { e.stopPropagation(); setDel(t); }} className="grid size-9 place-items-center rounded-lg text-muted hover:bg-red-50 hover:text-danger"><Trash2 className="size-4" /></button>}</Td>
+                  <Td>{canEdit && <button type="button" aria-label={`Xoá dòng ${stt}`} onClick={(e) => { e.stopPropagation(); setDel(t); }} className="grid size-9 place-items-center rounded-[10px] text-muted hover:bg-red-50 hover:text-danger"><Trash2 className="size-4" /></button>}</Td>
                 </tr>
               ))}
             </tbody>
@@ -432,7 +432,7 @@ function CostsEditor({ kind, costs, onChange }: { kind: TradeKind; costs: { desc
             <Input aria-label={`Nội dung chi phí ${i + 1}`} value={c.desc} onChange={(e) => set(i, { desc: e.target.value })} placeholder="Nội dung chi phí" autoFocus={!c.desc} />
           )}
           <MoneyInput label={`Tiền chi phí ${i + 1}`} value={c.amount} onChange={(v) => set(i, { amount: v })} />
-          <button type="button" aria-label="Bỏ chi phí này" onClick={() => onChange(costs.filter((_, j) => j !== i))} className="grid size-11 place-items-center rounded-lg text-muted hover:bg-red-50 hover:text-danger"><Trash2 className="size-4" /></button>
+          <button type="button" aria-label="Bỏ chi phí này" onClick={() => onChange(costs.filter((_, j) => j !== i))} className="grid size-11 place-items-center rounded-[10px] text-muted hover:bg-red-50 hover:text-danger"><Trash2 className="size-4" /></button>
         </div>
       ))}
       <button type="button" onClick={() => onChange([...costs, { desc: COST_PRESETS[0], amount: 0 }])} className="text-[15px] font-semibold text-brand-700 dark:text-brand-600">+ Thêm chi phí</button>
@@ -471,7 +471,7 @@ function PhotoCell({ urls, at }: { urls: string[]; at: string }) {
   return (
     <>
       <button type="button" aria-label={`Xem ${urls.length} ảnh`} onClick={(e) => { e.stopPropagation(); view(0); }} onMouseEnter={show} onMouseLeave={() => setPos(null)}
-        className="inline-flex h-9 items-center gap-1 rounded-lg bg-surface-2 px-2.5 text-[13px] font-semibold text-ink-2 hover:bg-brand-50 hover:text-brand-700">
+        className="inline-flex h-9 items-center gap-1 rounded-[10px] bg-surface-2 px-2.5 text-[13px] font-semibold text-ink-2 hover:bg-brand-50 hover:text-brand-700">
         <Camera className="size-4" />{urls.length}
       </button>
       {pos && createPortal(
