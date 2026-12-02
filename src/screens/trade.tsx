@@ -2,7 +2,7 @@
 // Mua: chỉ chọn giống, cân, tiền — mã con tự tăng (ẩn). Bán: bấm chọn con đang nuôi → app hiện lãi ngay.
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowDownToLine, ArrowUpFromLine, FileSpreadsheet, Search, Trash2 } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, Camera, ChevronDown, FileSpreadsheet, Search, Trash2 } from 'lucide-react';
 import { useApp, useEffectiveUser, usePerms } from '@/store/app';
 import { canDo } from '@/lib/permissions';
 import { TODAY, TODAY_ISO, THIS_MONTH, addDays, fmtDM, fmtTime, isoDate, lak, lakShort, num, nowIso } from '@/lib/format';
@@ -12,7 +12,8 @@ import { BREEDS, LOT_STATUS_LABEL, nextTag, openTags, tagKey, tradeLots, type Tr
 import { NumInput } from '@/screens/catalog';
 import { Page } from '@/components/shell';
 import { Button, Card, ChipGroup, EmptyState, Field, Input, Segmented } from '@/components/ui';
-import { ConfirmSheet, Sheet } from '@/components/overlay';
+import { ConfirmSheet, PhotoPicker, Sheet, photoUrls, type Photo } from '@/components/overlay';
+import { PeoplePicker } from '@/components/people';
 
 const KIND: Record<TradeKind, { label: string; cls: string }> = {
   mua: { label: 'Mua', cls: 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300' },
@@ -78,8 +79,8 @@ export function TradeBook() {
     const label = PERIODS.find((x) => x.value === period)!.label + (period === 'custom' ? ` ${from} → ${to}` : '');
     const xml = view === 'so'
       ? buildExcelXml('Sổ mua bán bò', label, {
-        columns: [{ key: 'stt', label: 'STT', numeric: true }, { key: 'at', label: 'Ngày giờ' }, { key: 'kind', label: 'Loại' }, { key: 'tag', label: 'Mã con' }, { key: 'breed', label: 'Giống' }, { key: 'kg', label: 'Cân (kg)', numeric: true }, { key: 'lak', label: 'Số tiền (₭)', numeric: true }, { key: 'party', label: 'Người mua/bán' }, { key: 'phone', label: 'SĐT' }, { key: 'address', label: 'Địa chỉ' }, { key: 'note', label: 'Ghi chú' }],
-        rows: shownRows.map(({ t, stt }) => ({ stt, at: t.at.replace('T', ' '), kind: KIND[t.kind].label, tag: t.tag, breed: t.breed, kg: t.weightKg, lak: t.amountLAK, party: t.party ?? '', phone: t.phone ?? '', address: t.address ?? '', note: t.note ?? '' })),
+        columns: [{ key: 'stt', label: 'STT', numeric: true }, { key: 'at', label: 'Ngày giờ' }, { key: 'kind', label: 'Loại' }, { key: 'tag', label: 'Mã con' }, { key: 'breed', label: 'Giống' }, { key: 'kg', label: 'Cân (kg)', numeric: true }, { key: 'lak', label: 'Số tiền (₭)', numeric: true }, { key: 'staff', label: 'Người đi mua/bán' }, { key: 'party', label: 'Chủ bò / khách' }, { key: 'phone', label: 'SĐT' }, { key: 'address', label: 'Địa chỉ' }, { key: 'note', label: 'Ghi chú' }],
+        rows: shownRows.map(({ t, stt }) => ({ stt, at: t.at.replace('T', ' '), kind: KIND[t.kind].label, tag: t.tag, breed: t.breed, kg: t.weightKg, lak: t.amountLAK, staff: t.staff ?? '', party: t.party ?? '', phone: t.phone ?? '', address: t.address ?? '', note: t.note ?? '' })),
         summary: [['Mua (con)', buys.length], ['Tiền mua', total(buys)], ['Bán (con)', sells.length], ['Tiền bán', total(sells)], ['Lãi các con bán trong kỳ', profit]],
       }, meta)
       : buildExcelXml('Lãi lỗ theo con', label, {
@@ -127,8 +128,8 @@ export function TradeBook() {
         <Card><EmptyState icon={FileSpreadsheet} title="Chưa có dòng nào" text="Bấm “Mua vào” khi nhập bò, “Bán ra” khi bán — app tự tính lãi từng con." /></Card>
       ) : view === 'so' ? (
         shownRows.length ? (
-          <Grid min={760}>
-            <thead><tr>{['STT', 'Ngày giờ', 'Loại', 'Giống', 'Cân (kg)', 'Số tiền (₭)', 'Người mua / bán', 'SĐT', 'Địa chỉ', 'Ghi chú'].map((h, i) => <Th key={h} num={i === 0 || i === 4 || i === 5} sticky={i === 0}>{h}</Th>)}</tr></thead>
+          <Grid min={900}>
+            <thead><tr>{['STT', 'Ngày giờ', 'Loại', 'Giống', 'Cân (kg)', 'Số tiền (₭)', 'Người đi', 'Chủ / khách', 'SĐT', 'Địa chỉ', 'Ghi chú', 'Ảnh'].map((h, i) => <Th key={h} num={i === 0 || i === 4 || i === 5} sticky={i === 0}>{h}</Th>)}</tr></thead>
             <tbody>
               {shownRows.map(({ t, stt }) => (
                 <tr key={t.id} onClick={canEdit ? () => setEdit(t) : undefined} className={cn('border-t border-line', canEdit && 'cursor-pointer hover:bg-surface-2')} data-testid="trade-row">
@@ -138,10 +139,12 @@ export function TradeBook() {
                   <Td>{t.breed}</Td>
                   <Td num>{t.weightKg ? num(t.weightKg, 1) : ''}</Td>
                   <Td num className="font-semibold">{num(t.amountLAK)}</Td>
+                  <Td>{t.staff ?? ''}</Td>
                   <Td>{t.party ?? ''}</Td>
                   <Td>{t.phone ?? ''}</Td>
                   <Td className="max-w-56 truncate">{t.address ?? ''}</Td>
                   <Td className="max-w-56 truncate">{t.note ?? ''}</Td>
+                  <Td>{t.photos?.length ? <span className="inline-flex items-center gap-1 text-muted"><Camera className="size-4" />{t.photos.length}</span> : ''}</Td>
                 </tr>
               ))}
             </tbody>
@@ -206,6 +209,7 @@ function LotRow({ l, onOpen }: { l: TradeLot; onOpen?: (t: Trade) => void }) {
 // ===================== Form mua / bán =====================
 function TradeSheet({ init, lots, onClose }: { init: Trade | TradeKind; lots: TradeLot[]; onClose: () => void }) {
   const s = useApp();
+  const me = useEffectiveUser();
   const old = typeof init === 'string' ? undefined : init;
   const [kind, setKind] = useState<TradeKind>(old?.kind ?? (init as TradeKind));
   const [at, setAt] = useState(old?.at ?? nowIso());
@@ -218,8 +222,12 @@ function TradeSheet({ init, lots, onClose }: { init: Trade | TradeKind; lots: Tr
   const [phone, setPhone] = useState(old?.phone ?? '');
   const [address, setAddress] = useState(old?.address ?? '');
   const [note, setNote] = useState(old?.note ?? '');
+  const [staff, setStaff] = useState<string[]>(old ? (old.staff ? [old.staff] : []) : me?.name ? [me.name] : []);
+  const [pics, setPics] = useState<Photo[]>(() => (old?.photos ?? []).map((u, i) => ({ id: `${i}${u}`, url: u, label: 'Ảnh bò', at: new Date(old!.at) })));
+  const [owner, setOwner] = useState(!!(old?.party || old?.phone || old?.address));
   const [del, setDel] = useState(false);
   const [saved, setSaved] = useState(0);
+  const staffOpts = s.users.filter((u) => u.active && !u.deleted).map((u) => u.name);
 
   const open = openTags(lots);
   const buyOf = (k: string) => lots.find((l) => l.key === tagKey(k))?.buy;
@@ -228,11 +236,11 @@ function TradeSheet({ init, lots, onClose }: { init: Trade | TradeKind; lots: Tr
   const effTag = old ? tag : kind === 'mua' ? nextTag(s.trades) : tag;
   const ok = !!effTag && breed.trim() && amount > 0 && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(at);
   const submit = async (again: boolean) => {
-    const r = await s.run('trade.save', { id: old?.id, kind, at, tag: effTag, breed: breed.trim(), weightKg: kg, amountLAK: amount, party: party.trim(), phone: phone.trim(), address: address.trim(), note: note.trim() }, { toast: old ? 'Đã sửa ✓' : `Đã ghi ${kind === 'mua' ? 'mua' : 'bán'} con #${effTag} ✓` });
+    const r = await s.run('trade.save', { id: old?.id, kind, at, tag: effTag, breed: breed.trim(), weightKg: kg, amountLAK: amount, party: party.trim(), phone: phone.trim(), address: address.trim(), note: note.trim(), staff: staff[0] ?? '', photos: photoUrls(pics) }, { toast: old ? 'Đã sửa ✓' : `Đã ghi ${kind === 'mua' ? 'mua' : 'bán'} con #${effTag} ✓` });
     if (!r) return;
     if (!again) return onClose();
     // Mua tiếp con khác cùng chuyến: giữ giống, người bán, SĐT, địa chỉ; xoá cân & tiền.
-    setKg(0); setAmount(0); setNote(''); setAt(nowIso()); setSaved((n) => n + 1);
+    setKg(0); setAmount(0); setNote(''); setPics([]); setAt(nowIso()); setSaved((n) => n + 1);
   };
   const pick = (l: TradeLot) => { setTag(l.tag); setBreed(l.breed); setOther(!BREEDS.includes(l.breed)); };
   const breedOpts = [...BREEDS.map((b) => ({ value: b, label: b })), { value: '__other', label: 'Khác…' }];
@@ -287,12 +295,29 @@ function TradeSheet({ init, lots, onClose }: { init: Trade | TradeKind; lots: Tr
             </p>
           )}
 
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Field label={kind === 'mua' ? 'Người bán' : 'Người mua'} className="col-span-2 md:col-span-1"><Input value={party} onChange={(e) => setParty(e.target.value)} placeholder="Tên" /></Field>
-            <Field label="SĐT"><Input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
-            <Field label="Địa chỉ"><Input value={address} onChange={(e) => setAddress(e.target.value)} /></Field>
-            <Field label="Ghi chú" className="col-span-2 md:col-span-1"><Input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+          <div className="grid gap-3 md:grid-cols-2">
+            <Field label={kind === 'mua' ? 'Người đi mua' : 'Người đi bán'} hint="Nhân viên của trại — chọn hoặc gõ tên">
+              <PeoplePicker single value={staff} onChange={setStaff} options={staffOpts} />
+            </Field>
+            <Field label="Ghi chú"><Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="vd bò hơi gầy, có vết thương chân" /></Field>
           </div>
+
+          <PhotoPicker photos={pics} onChange={setPics} max={8} label="Ảnh con bò" />
+
+          {owner ? (
+            <div className="space-y-2 rounded-[14px] border border-line p-3">
+              <p className="text-[14px] font-semibold text-ink-2">{kind === 'mua' ? 'Chủ bò (người bán cho trại)' : 'Khách mua'} — tuỳ chọn</p>
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+                <Field label="Tên" className="col-span-2 md:col-span-1"><Input value={party} onChange={(e) => setParty(e.target.value)} /></Field>
+                <Field label="SĐT"><Input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
+                <Field label="Địa chỉ"><Input value={address} onChange={(e) => setAddress(e.target.value)} /></Field>
+              </div>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setOwner(true)} className="flex items-center gap-1 text-[15px] font-semibold text-brand-700 dark:text-brand-600">
+              <ChevronDown className="size-4" />Thêm thông tin {kind === 'mua' ? 'chủ bò' : 'khách mua'} (tên, SĐT, địa chỉ)
+            </button>
+          )}
         </div>
       </Sheet>
       {old && (

@@ -512,6 +512,31 @@ await step('Tùng gửi đề xuất mua hàng mới → Quang duyệt, ghi đã
   assert.match(await text(), /Đã mua · 250\.000 ₭/);
 });
 
+await step('Sổ mua bán bò: mua có ảnh + người đi mua (mã con tự tăng) → bán con đó, hiện lãi', async () => {
+  await loginAs('Huna');
+  await go('/admin/trades');
+  await page.locator('button', { hasText: 'Mua vào' }).first().click();
+  await sheet().locator('button', { hasText: 'Bò Wagyu' }).click();
+  await sheet().getByLabel('Cân').fill('300');
+  await sheet().getByLabel('Số tiền').fill('20000000');
+  await addPhoto(sheet());
+  await sheet().locator('button', { hasText: /Thêm thông tin chủ bò/ }).click();
+  await sheet().getByLabel('Tên').fill('Anh Flow Test');
+  const title = await sheet().locator('h2').first().innerText();
+  const tag = /#(\d+)/.exec(title)?.[1];
+  assert.ok(tag, `tiêu đề có mã con tự động: ${title}`);
+  await sheet().locator('button', { hasText: /^LƯU$/ }).click();
+  await idle();
+  await page.locator('button', { hasText: 'Bán ra' }).first().click();
+  await sheet().locator('[data-testid=pick-lot]', { hasText: `#${tag} ·` }).click();
+  await sheet().getByLabel('Số tiền').fill('26000000');
+  assert.match(await sheet().innerText(), /lãi \+6\.000\.000/);
+  await sheet().locator('button', { hasText: /^LƯU$/ }).click();
+  await idle();
+  await page.locator('button', { hasText: 'Lãi lỗ theo con' }).click();
+  assert.match(await page.locator('[data-testid=lot-row]', { hasText: `#${tag}` }).innerText(), /\+6\.000\.000/);
+});
+
 await step('Không có lỗi JavaScript trong suốt các luồng', async () => {
   assert.deepEqual(errors, []);
 });

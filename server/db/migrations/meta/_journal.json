@@ -36,6 +36,13 @@
       "when": 1796206525514,
       "tag": "0004_trades",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1796208881421,
+      "tag": "0005_trade_staff_photos",
+      "breakpoints": true
     }
   ]
 }

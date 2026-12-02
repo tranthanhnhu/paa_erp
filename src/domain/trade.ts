@@ -14,10 +14,14 @@ export interface Trade {
   breed: string;
   weightKg: number;
   amountLAK: number;
+  /** Nhân viên đi mua / đi bán. */
+  staff?: string;
+  /** Chủ bò (khi mua) hoặc khách mua (khi bán) — tuỳ chọn. */
   party?: string;
   phone?: string;
   address?: string;
   note?: string;
+  photos?: string[];
   by: string;
   createdAt: string;
 }

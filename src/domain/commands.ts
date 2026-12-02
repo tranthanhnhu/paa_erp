@@ -1396,6 +1396,8 @@ const tradeSave = def({
     phone: text(30).optional(),
     address: text(200).optional(),
     note: text(300).optional(),
+    staff: text(80).optional(),
+    photos: photos(0, 8).optional(),
   }),
   reads: ['trades'],
   allow: admin,
@@ -1408,7 +1410,7 @@ const tradeSave = def({
     const opt = (v?: string) => v || undefined;
     const row = {
       id: old?.id ?? ctx.id(inp.kind === 'mua' ? 'MB' : 'BB'), kind: inp.kind, at: inp.at, tag: inp.tag, breed: inp.breed, weightKg: inp.weightKg, amountLAK: Math.round(inp.amountLAK),
-      party: opt(inp.party), phone: opt(inp.phone), address: opt(inp.address), note: opt(inp.note), by: old?.by ?? ctx.user.id, createdAt: old?.createdAt ?? ctx.now,
+      party: opt(inp.party), phone: opt(inp.phone), address: opt(inp.address), note: opt(inp.note), staff: opt(inp.staff), photos: inp.photos ?? [], by: old?.by ?? ctx.user.id, createdAt: old?.createdAt ?? ctx.now,
     };
     return { put: { trades: [row] }, result: { id: row.id } };
   },
