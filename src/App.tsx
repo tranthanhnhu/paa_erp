@@ -168,7 +168,7 @@ function AppRoutes() {
           <Route path="/feed/today" element={g('feed', <S.E04 />, 'view', ['view', 'create'])} />
           <Route path="/feed/mix" element={g('feed', <S.E05 />, 'view', ['view', 'create'])} />
           <Route path="/feed/mix/new" element={g('feed', <S.E06 />, 'create')} />
-          <Route path="/feed/mix/recipes" element={g('feed', <CatalogSection tab="mixes" title="Công thức phối trộn" back="/feed/mix" />)} />
+          <Route path="/feed/mix/recipes" element={g('feed', <CatalogSection tab="mixes" title="Công thức phối trộn" />)} />
           <Route path="/feed/mix/:id" element={g('feed', <S.E05D />, 'view', ['view', 'create'])} />
 
           <Route path="/crop" element={g('crop', <S.F01 />, 'view', ['view', 'create', 'confirm'])} />

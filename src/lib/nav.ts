@@ -240,11 +240,19 @@ const PARENT_RULES: [RegExp, string][] = [
 /** Trang gốc của module (/herd, /purchase…) → trang bộ phận chứa nó. */
 const MODULE_OF_SEGMENT: Record<string, ModuleKey> = { purchase: 'accounting' };
 
+/** Mọi màn được liệt kê trong trang bộ phận (MODULE_LINKS). */
+const MENU_PATHS = new Set(Object.values(MODULE_LINKS).flatMap((ls) => ls.map((l) => l.to.split('?')[0])));
+
 export function parentPath(pathname: string, deptHome: (m: ModuleKey) => string): string {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (path === '/') return '/';
   for (const [re, to] of PARENT_RULES) if (re.test(path)) return to;
   const segs = path.split('/').filter(Boolean);
+  // Màn có trong menu bộ phận → về trang bộ phận đó (menu cha). Form "…/new" mở từ danh sách → về danh sách.
+  if (MENU_PATHS.has(path) && !path.endsWith('/new')) {
+    const m = MODULE_OF_SEGMENT[segs[0]] ?? (segs[0] as ModuleKey);
+    if (MODULE_BY_KEY[m]) return deptHome(m);
+  }
   if (segs.length === 1) {
     const m = MODULE_OF_SEGMENT[segs[0]] ?? (segs[0] as ModuleKey);
     return MODULE_BY_KEY[m] ? deptHome(m) : '/';
