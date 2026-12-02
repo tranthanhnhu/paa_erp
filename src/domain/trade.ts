@@ -22,9 +22,18 @@ export interface Trade {
   address?: string;
   note?: string;
   photos?: string[];
+  /** Chi phí phát sinh của lần mua / bán này (phí đi mua, xăng dầu, xe chở…). */
+  costs?: TradeCost[];
   by: string;
   createdAt: string;
 }
+
+export interface TradeCost {
+  desc: string;
+  amountLAK: number;
+}
+
+export const costOf = (t?: Pick<Trade, 'costs'>) => (t?.costs ?? []).reduce((s, c) => s + c.amountLAK, 0);
 
 /** So khớp mã con không phân biệt hoa thường / khoảng trắng: "paa-01 " = "PAA-01". */
 export const tagKey = (t: string) => t.trim().toUpperCase().replace(/\s+/g, '');
@@ -40,7 +49,9 @@ export interface TradeLot {
   buy?: Trade;
   sell?: Trade;
   status: LotStatus;
-  /** Lãi = giá bán − giá mua (chỉ khi có đủ cả hai). */
+  /** Chi phí phát sinh lúc mua + lúc bán. */
+  cost: number;
+  /** Lãi = giá bán − giá mua − chi phí (chỉ khi có đủ mua & bán). */
   profit?: number;
   days?: number;
   gainKg?: number;
@@ -61,9 +72,9 @@ export function tradeLots(trades: readonly Trade[]): TradeLot[] {
     const buy = sorted.find((t) => t.kind === 'mua');
     const sell = [...sorted].reverse().find((t) => t.kind === 'ban');
     const first = buy ?? sell!;
-    const lot: TradeLot = { key, tag: first.tag.trim(), breed: (buy ?? sell)!.breed, buy, sell, status: sell ? (buy ? 'da_ban' : 'thieu_mua') : 'dang_nuoi' };
+    const lot: TradeLot = { key, tag: first.tag.trim(), breed: (buy ?? sell)!.breed, buy, sell, status: sell ? (buy ? 'da_ban' : 'thieu_mua') : 'dang_nuoi', cost: costOf(buy) + costOf(sell) };
     if (buy && sell) {
-      lot.profit = sell.amountLAK - buy.amountLAK;
+      lot.profit = sell.amountLAK - buy.amountLAK - lot.cost;
       lot.days = Math.max(0, dayDiff(buy.at, sell.at));
       if (buy.weightKg && sell.weightKg) lot.gainKg = sell.weightKg - buy.weightKg;
     }
@@ -97,7 +108,7 @@ export function tradeSummary(trades: readonly Trade[], lots: readonly TradeLot[]
     profit: closed.reduce((s, l) => s + (l.profit ?? 0), 0),
     profitCount: closed.length,
     holding: holding.length,
-    holdingLAK: holding.reduce((s, l) => s + (l.buy?.amountLAK ?? 0), 0),
+    holdingLAK: holding.reduce((s, l) => s + (l.buy?.amountLAK ?? 0) + l.cost, 0),
   };
 }
 

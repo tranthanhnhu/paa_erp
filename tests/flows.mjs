@@ -518,7 +518,7 @@ await step('Sổ mua bán bò: mua có ảnh + người đi mua (mã con tự t�
   await page.locator('button', { hasText: 'Mua vào' }).first().click();
   await sheet().locator('button', { hasText: 'Bò Wagyu' }).click();
   await sheet().getByLabel('Cân').fill('300');
-  await sheet().getByLabel('Số tiền').fill('20000000');
+  await sheet().getByLabel('Số tiền', { exact: true }).fill('20000000');
   await addPhoto(sheet());
   await sheet().locator('button', { hasText: /Thêm thông tin chủ bò/ }).click();
   await sheet().getByLabel('Tên').fill('Anh Flow Test');
@@ -529,12 +529,22 @@ await step('Sổ mua bán bò: mua có ảnh + người đi mua (mã con tự t�
   await idle();
   await page.locator('button', { hasText: 'Bán ra' }).first().click();
   await sheet().locator('[data-testid=pick-lot]', { hasText: `#${tag} ·` }).click();
-  await sheet().getByLabel('Số tiền').fill('26000000');
-  assert.match(await sheet().innerText(), /lãi \+6\.000\.000/);
+  await sheet().getByLabel('Số tiền', { exact: true }).fill('26000000');
+  assert.match(await sheet().locator('[data-testid=profit-preview]').innerText(), /lãi \+6\.000\.000/);
+  await sheet().locator('button', { hasText: '+ Xăng dầu' }).click();
+  await sheet().getByLabel('Tiền chi phí 1').fill('500000');
+  assert.match(await sheet().locator('[data-testid=profit-preview]').innerText(), /lãi \+5\.500\.000/, 'lãi trừ chi phí');
   await sheet().locator('button', { hasText: /^LƯU$/ }).click();
   await idle();
   await page.locator('button', { hasText: 'Lãi lỗ theo con' }).click();
-  assert.match(await page.locator('[data-testid=lot-row]', { hasText: `#${tag}` }).innerText(), /\+6\.000\.000/);
+  assert.match(await page.locator('[data-testid=lot-row]', { hasText: `#${tag}` }).innerText(), /\+5\.500\.000/);
+  // Xoá dòng nhập sai ngay trên bảng
+  await page.locator('button', { hasText: 'Sổ ghi' }).click();
+  const n = await page.locator('[data-testid=trade-row]').count();
+  await page.locator('[data-testid=trade-row]').last().locator('button[aria-label^="Xoá dòng"]').click();
+  await sheet().locator('button', { hasText: /^Xoá$/ }).click();
+  await idle();
+  assert.equal(await page.locator('[data-testid=trade-row]').count(), n - 1);
 });
 
 await step('Không có lỗi JavaScript trong suốt các luồng', async () => {

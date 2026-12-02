@@ -6,7 +6,7 @@ const T = (id: string, kind: Trade['kind'], at: string, tag: string, breed: stri
 });
 
 export const TRADES_SEED: Trade[] = [
-  T('MB-0815-01', 'mua', '2026-08-15T09:30', '1', 'Bò lai', 182, 9_800_000, { staff: 'Chiến Bò', party: 'Anh Somphon', phone: '020 5566 1122', address: 'Bản Nathong, Paksan' }),
+  T('MB-0815-01', 'mua', '2026-08-15T09:30', '1', 'Bò lai', 182, 9_800_000, { staff: 'Chiến Bò', party: 'Anh Somphon', phone: '020 5566 1122', address: 'Bản Nathong, Paksan', costs: [{ desc: 'Xe chở 2 con về trại (chia đôi)', amountLAK: 400_000 }] }),
   T('MB-0815-02', 'mua', '2026-08-15T09:45', '2', 'Bò lai', 175, 9_400_000, { staff: 'Chiến Bò', party: 'Anh Somphon', phone: '020 5566 1122', address: 'Bản Nathong, Paksan' }),
   T('MB-0902-01', 'mua', '2026-09-02T14:10', '3', 'Bò cỏ', 140, 7_200_000, { staff: 'Chiến Bò', party: 'Chợ bò Thakhek' }),
   T('MB-0902-02', 'mua', '2026-09-02T14:20', '4', 'Bò cỏ', 151, 7_600_000, { staff: 'Chiến Bò', party: 'Chợ bò Thakhek' }),

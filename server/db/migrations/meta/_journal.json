@@ -43,6 +43,13 @@
       "when": 1796208881421,
       "tag": "0005_trade_staff_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1796209375590,
+      "tag": "0006_trade_costs",
+      "breakpoints": true
     }
   ]
 }
