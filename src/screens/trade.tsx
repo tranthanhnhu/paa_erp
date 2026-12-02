@@ -12,6 +12,7 @@ import { buildExcelXml, download } from '@/lib/exporters';
 import { BREEDS, SEX_LABEL, costOf, LOT_STATUS_LABEL, nextTag, openTags, tagKey, tradeLots, type Trade, type TradeKind, type TradeLot } from '@/domain/trade';
 import { NumInput } from '@/screens/catalog';
 import { Page } from '@/components/shell';
+import { Bars, ChartCard, Legend, useChartTheme } from '@/components/charts';
 import { Button, Card, ChipGroup, EmptyState, Field, Input, Segmented, Select } from '@/components/ui';
 import { ConfirmSheet, PhotoPicker, Sheet, photoUrls, useLightbox, type Photo } from '@/components/overlay';
 
@@ -122,6 +123,8 @@ export function TradeBook() {
         <Stat label="Đang nuôi" value={`${holding.length}`} sub={`vốn ${lakShort(holding.reduce((a, l) => a + (l.buy?.amountLAK ?? 0) + l.cost, 0))}`} />
       </div>
 
+      {tIn.length > 0 && <TradeChart trades={tIn} lots={closed} />}
+
       <div className="flex flex-wrap items-center gap-2">
         <Segmented className="flex-1" value={view} onChange={setView} options={[{ value: 'so', label: 'Sổ ghi', count: shownRows.length }, { value: 'con', label: 'Lãi lỗ theo con', count: shownLots.length }]} />
         <Input className="w-full sm:w-64" prefixIcon={Search} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm giống, người, SĐT…" aria-label="Tìm" />
@@ -171,6 +174,31 @@ export function TradeBook() {
         </ConfirmSheet>
       )}
     </Page>
+  );
+}
+
+/** Biểu đồ cột cơ bản: số con mua / bán (hoặc tiền) theo ngày — hoặc theo tháng nếu khoảng dài. */
+function TradeChart({ trades, lots }: { trades: readonly Trade[]; lots: readonly TradeLot[] }) {
+  const t = useChartTheme();
+  const [mode, setMode] = useState<'con' | 'tien'>('con');
+  const days = trades.map((x) => x.at.slice(0, 10)).sort();
+  const span = (Date.parse(days[days.length - 1]) - Date.parse(days[0])) / 86400000;
+  const byMonth = span > 45;
+  const keyOf = (at: string) => (byMonth ? at.slice(0, 7) : at.slice(0, 10));
+  const label = (k: string) => (byMonth ? `T${Number(k.slice(5, 7))}/${k.slice(2, 4)}` : fmtDM(k));
+  const map = new Map<string, { k: string; mua: number; ban: number; lai: number }>();
+  const row = (k: string) => map.get(k) ?? map.set(k, { k, mua: 0, ban: 0, lai: 0 }).get(k)!;
+  for (const x of trades) row(keyOf(x.at))[x.kind] += mode === 'con' ? 1 : x.amountLAK / 1e6;
+  if (mode === 'tien') for (const l of lots) row(keyOf(l.sell!.at)).lai += (l.profit ?? 0) / 1e6;
+  const data = [...map.values()].sort((a, b) => (a.k < b.k ? -1 : 1)).map((r) => ({ ...r, x: label(r.k) }));
+  const series = [{ key: 'mua', label: 'Mua', slot: 0 }, { key: 'ban', label: 'Bán', slot: 1 }, ...(mode === 'tien' ? [{ key: 'lai', label: 'Lãi', slot: 2 }] : [])];
+  return (
+    <ChartCard title={byMonth ? 'Theo tháng' : 'Theo ngày'} subtitle={mode === 'con' ? 'Số con mua / bán' : 'Tiền mua / bán / lãi (triệu ₭)'}
+      action={<Segmented value={mode} onChange={setMode} options={[{ value: 'con', label: 'Số con' }, { value: 'tien', label: 'Tiền' }]} />}
+      legend={<Legend items={series.map((x) => ({ label: x.label, color: t.series[x.slot] }))} />}
+      rows={data} columns={[{ key: 'x', label: byMonth ? 'Tháng' : 'Ngày' }, ...series.map((x) => ({ key: x.key as 'mua', label: x.label, fmt: (v: unknown) => num(v as number, mode === 'con' ? 0 : 1) }))]}>
+      <div data-testid="trade-chart"><Bars data={data} xKey="x" series={series} height={200} unit={mode === 'con' ? 'con' : 'tr ₭'} digits={mode === 'con' ? 0 : 1} /></div>
+    </ChartCard>
   );
 }
 

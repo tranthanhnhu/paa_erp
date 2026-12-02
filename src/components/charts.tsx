@@ -132,17 +132,11 @@ export function Bars({ data, xKey, series, stacked, height = 220, unit, digits =
       <ResponsiveContainer>
         <BarChart data={data} layout={horizontal ? 'vertical' : 'horizontal'} margin={{ top: 8, right: 12, left: horizontal ? 8 : -4, bottom: 0 }} barGap={2} barCategoryGap="28%">
           <CartesianGrid stroke={t.grid} vertical={horizontal} horizontal={!horizontal} />
-          {horizontal ? (
-            <>
-              <XAxis type="number" tick={{ fill: t.axis, fontSize: 12 }} tickLine={false} axisLine={false} tickFormatter={fmt} />
-              <YAxis type="category" dataKey={xKey} tick={{ fill: t.axis, fontSize: 12 }} tickLine={false} axisLine={false} width={56} />
-            </>
-          ) : (
-            <>
-              <XAxis dataKey={xKey} tick={{ fill: t.axis, fontSize: 12 }} tickLine={false} axisLine={{ stroke: t.grid }} />
-              <YAxis tick={{ fill: t.axis, fontSize: 12 }} tickLine={false} axisLine={false} width={48} tickFormatter={fmt} />
-            </>
-          )}
+          {horizontal
+            ? [<XAxis key="x" type="number" allowDecimals={digits > 0} tick={{ fill: t.axis, fontSize: 12 }} tickLine={false} axisLine={false} tickFormatter={fmt} />,
+              <YAxis key="y" type="category" dataKey={xKey} tick={{ fill: t.axis, fontSize: 12 }} tickLine={false} axisLine={false} width={56} />]
+            : [<XAxis key="x" dataKey={xKey} tick={{ fill: t.axis, fontSize: 12 }} tickLine={false} axisLine={{ stroke: t.grid }} />,
+              <YAxis key="y" allowDecimals={digits > 0} tick={{ fill: t.axis, fontSize: 12 }} tickLine={false} axisLine={false} width={48} tickFormatter={fmt} />]}
           <Tooltip content={<ChartTooltip unit={unit} digits={digits} />} cursor={{ fill: t.grid, opacity: 0.5 }} />
           {norm != null && (horizontal ? <ReferenceLine x={norm} stroke={t.norm} strokeDasharray="6 4" /> : <ReferenceLine y={norm} stroke={t.norm} strokeDasharray="6 4" />)}
           {series.map((s, i) => (

@@ -515,6 +515,9 @@ await step('Tùng gửi đề xuất mua hàng mới → Quang duyệt, ghi đã
 await step('Sổ mua bán bò: mua có ảnh + người đi mua (mã con tự tăng) → bán con đó, hiện lãi', async () => {
   await loginAs('Huna');
   await go('/admin/trades');
+  await page.locator('[data-testid=trade-chart] svg').first().waitFor();
+  await page.locator('[role=tab]', { hasText: 'Tiền' }).click();
+  await page.locator('[data-testid=trade-chart] svg').first().waitFor();
   await page.locator('button', { hasText: 'Mua vào' }).first().click();
   await sheet().getByLabel('Giống', { exact: true }).selectOption('Bò Wagyu');
   await sheet().getByRole('tab', { name: 'Cái' }).click();
