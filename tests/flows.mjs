@@ -518,6 +518,15 @@ await step('Sổ mua bán bò: mua có ảnh + người đi mua (mã con tự t�
   await page.locator('[data-testid=trade-chart] svg').first().waitFor();
   await page.locator('[role=tab]', { hasText: 'Tiền' }).click();
   await page.locator('[data-testid=trade-chart] svg').first().waitFor();
+  await page.locator('[data-testid=toggle-chart]').click();
+  assert.equal(await page.locator('[data-testid=trade-chart]').count(), 0, 'ẩn được biểu đồ');
+  await page.locator('[data-testid=toggle-chart]').click();
+  await page.locator('[data-testid=trade-chart] svg').first().waitFor();
+  if (process.env.VP === 'desktop') await page.locator('button:visible', { hasText: 'Tháng này' }).click();
+  else await page.getByLabel('Khoảng ngày').selectOption('month');
+  await page.locator('[data-testid=trade-summary]').waitFor();
+  if (process.env.VP === 'desktop') await page.locator('button:visible', { hasText: 'Tất cả' }).click();
+  else await page.getByLabel('Khoảng ngày').selectOption('all');
   await page.locator('button', { hasText: 'Mua vào' }).first().click();
   await sheet().getByLabel('Giống', { exact: true }).selectOption('Bò Wagyu');
   await sheet().getByRole('tab', { name: 'Cái' }).click();

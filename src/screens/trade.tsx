@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowDownToLine, ArrowUpFromLine, Camera, ChevronDown, FileSpreadsheet, Search, Trash2 } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, Camera, ChartColumn, ChevronDown, FileSpreadsheet, Search, Trash2 } from 'lucide-react';
 import { useApp, useEffectiveUser, usePerms } from '@/store/app';
 import { canDo } from '@/lib/permissions';
 import { TODAY, TODAY_ISO, THIS_MONTH, addDays, fmtDM, fmtTime, isoDate, lak, lakShort, num, nowIso } from '@/lib/format';
@@ -52,6 +52,8 @@ export function TradeBook() {
   const [from, setFrom] = useState(isoDate(addDays(TODAY, -30)));
   const [to, setTo] = useState(TODAY_ISO);
   const [q, setQ] = useState('');
+  const [chart, setChartState] = useState(() => { try { return localStorage.getItem('trade.chart') !== '0'; } catch { return true; } });
+  const setChart = (v: boolean) => { setChartState(v); try { localStorage.setItem('trade.chart', v ? '1' : '0'); } catch { /* bỏ qua */ } };
   const [edit, setEdit] = useState<Trade | TradeKind | null>(() => (sp.get('new') === 'mua' || sp.get('new') === 'ban' ? (sp.get('new') as TradeKind) : null));
   const [del, setDel] = useState<Trade | null>(null);
   const noOf = (tag: string) => lots.find((l) => l.key === tagKey(tag))?.no;
@@ -106,7 +108,18 @@ export function TradeBook() {
 
       {/* Lọc theo ngày — áp cho tổng và cả 2 bảng */}
       <div className="space-y-2">
-        <ChipGroup scroll value={period} onChange={setPeriod} options={PERIODS} />
+        <div className="flex items-center gap-2">
+          {/* Điện thoại: ô chọn nhỏ gọn (ít khi đổi); PC: hàng nút */}
+          <Select label="Khoảng ngày" className="h-10! w-auto! pr-8 text-[15px] md:hidden" value={period} onChange={(v) => setPeriod(v as Period)} options={PERIODS} />
+          <ChipGroup className="hidden flex-1 md:flex" value={period} onChange={setPeriod} options={PERIODS} />
+          <span className="flex-1 md:hidden" />
+          {tIn.length > 0 && (
+            <button type="button" aria-pressed={chart} onClick={() => setChart(!chart)} data-testid="toggle-chart"
+              className={cn('inline-flex h-10 items-center gap-1.5 rounded-[10px] border px-3 text-[14px] font-semibold', chart ? 'border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-600/15 dark:text-brand-600' : 'border-line bg-surface text-ink-2')}>
+              <ChartColumn className="size-4" />{chart ? 'Ẩn biểu đồ' : 'Biểu đồ'}
+            </button>
+          )}
+        </div>
         {period === 'custom' && (
           <div className="grid grid-cols-2 gap-2 sm:max-w-md">
             <Input type="date" aria-label="Từ ngày" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
@@ -123,7 +136,7 @@ export function TradeBook() {
         <Stat label="Đang nuôi" value={`${holding.length}`} sub={`vốn ${lakShort(holding.reduce((a, l) => a + (l.buy?.amountLAK ?? 0) + l.cost, 0))}`} />
       </div>
 
-      {tIn.length > 0 && <TradeChart trades={tIn} lots={closed} />}
+      {tIn.length > 0 && chart && <TradeChart trades={tIn} lots={closed} />}
 
       <div className="flex flex-wrap items-center gap-2">
         <Segmented className="flex-1" value={view} onChange={setView} options={[{ value: 'so', label: 'Sổ ghi', count: shownRows.length }, { value: 'con', label: 'Lãi lỗ theo con', count: shownLots.length }]} />
@@ -190,14 +203,19 @@ function TradeChart({ trades, lots }: { trades: readonly Trade[]; lots: readonly
   const row = (k: string) => map.get(k) ?? map.set(k, { k, mua: 0, ban: 0, lai: 0 }).get(k)!;
   for (const x of trades) row(keyOf(x.at))[x.kind] += mode === 'con' ? 1 : x.amountLAK / 1e6;
   if (mode === 'tien') for (const l of lots) row(keyOf(l.sell!.at)).lai += (l.profit ?? 0) / 1e6;
-  const data = [...map.values()].sort((a, b) => (a.k < b.k ? -1 : 1)).map((r) => ({ ...r, x: label(r.k) }));
+  const data = [...map.values()].sort((a, b) => (a.k < b.k ? 1 : -1)).map((r) => ({ ...r, x: label(r.k) }));
   const series = [{ key: 'mua', label: 'Mua', slot: 0 }, { key: 'ban', label: 'Bán', slot: 1 }, ...(mode === 'tien' ? [{ key: 'lai', label: 'Lãi', slot: 2 }] : [])];
   return (
     <ChartCard title={byMonth ? 'Theo tháng' : 'Theo ngày'} subtitle={mode === 'con' ? 'Số con mua / bán' : 'Tiền mua / bán / lãi (triệu ₭)'}
       action={<Segmented value={mode} onChange={setMode} options={[{ value: 'con', label: 'Số con' }, { value: 'tien', label: 'Tiền' }]} />}
       legend={<Legend items={series.map((x) => ({ label: x.label, color: t.series[x.slot] }))} />}
       rows={data} columns={[{ key: 'x', label: byMonth ? 'Tháng' : 'Ngày' }, ...series.map((x) => ({ key: x.key as 'mua', label: x.label, fmt: (v: unknown) => num(v as number, mode === 'con' ? 0 : 1) }))]}>
-      <div data-testid="trade-chart"><Bars data={data} xKey="x" series={series} height={200} unit={mode === 'con' ? 'con' : 'tr ₭'} digits={mode === 'con' ? 0 : 1} /></div>
+      {/* Mới nhất bên trái; nhiều ngày thì vuốt ngang để xem ngày cũ hơn */}
+      <div data-testid="trade-chart" className="-mx-1 overflow-x-auto px-1 pb-1">
+        <div style={{ minWidth: data.length * (series.length * 18 + 26) + 56 }}>
+          <Bars data={data} xKey="x" series={series} height={200} unit={mode === 'con' ? 'con' : 'tr ₭'} digits={mode === 'con' ? 0 : 1} />
+        </div>
+      </div>
     </ChartCard>
   );
 }
