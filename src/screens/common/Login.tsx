@@ -46,8 +46,12 @@ export default function Login() {
       <aside className="relative hidden overflow-hidden bg-brand-700 p-12 text-white lg:flex lg:flex-col">
         <Logo variant="white" full className="h-16 w-auto self-start" />
         <div className="mt-auto max-w-md">
-          <h2 className="text-[34px] font-bold leading-tight">Quản lý trang trại 25,6 ha trên một ứng dụng.</h2>
-          <p className="mt-3 text-[17px] text-white/80">Đàn bò & trâu, 3 khu chuồng, thú y, thức ăn, vùng trồng có kho ảo, 4 kho & xăng dầu, thu chi — đúng người, đúng quyền.</p>
+          <div className="mb-6 flex items-center gap-4">
+            <video src="/cute_icon.mp4" autoPlay loop muted playsInline className="h-28 w-22 rounded-[20px] object-cover shadow-lg" />
+            <p className="text-[26px] font-extrabold">Kiếm tiền thôi!</p>
+          </div>
+          <h2 className="text-[34px] font-bold leading-tight">Quản lý trang trại 30 ha trên một ứng dụng.</h2>
+          <p className="mt-3 text-[17px] text-white/80">Đàn bò & trâu, chuồng trại, thú y, thức ăn, vùng trồng, kho, thu chi,...</p>
           <div className="mt-8 grid grid-cols-4 gap-3">
             {[Beef, Sprout, Warehouse, Tractor].map((I, i) => (
               <span key={i} className="grid h-16 place-items-center rounded-2xl bg-white/10"><I className="size-7" /></span>
@@ -60,7 +64,11 @@ export default function Login() {
       <main className="flex flex-col items-center justify-center px-5 py-10">
         <div className="w-full max-w-[400px]">
           <div className="flex flex-col items-center text-center">
-            <Logo full className="h-16 w-auto" />
+            <div className="flex items-center gap-3 lg:hidden">
+              <video src="/cute_icon.mp4" autoPlay loop muted playsInline className="h-20 w-16 rounded-[16px] object-cover shadow-md" />
+              <p className="text-[20px] font-extrabold text-brand-700">Kiếm tiền thôi!</p>
+            </div>
+            <Logo full className="mt-4 h-16 w-auto lg:mt-0" />
             <h1 className="mt-4 text-h1 text-ink">PAA Farm</h1>
             <p className="text-[15px] text-muted">Hệ thống quản lý trang trại</p>
           </div>
