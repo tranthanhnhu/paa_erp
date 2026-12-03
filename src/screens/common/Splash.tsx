@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '@/store/app';
-import { Logo } from '@/components/blocks';
 
 /** A01 — Splash. `auto`: tự chuyển trang (route /splash); không có thì chỉ là màn chờ tải dữ liệu. */
 export default function Splash({ auto }: { auto?: boolean }) {
@@ -13,11 +12,9 @@ export default function Splash({ auto }: { auto?: boolean }) {
     return () => clearTimeout(t);
   }, [auto, navigate, status]);
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-brand-700 text-white">
-      <Logo variant="white" full className="h-24 w-auto animate-fade-in" />
-      <p className="mt-6 text-[20px] font-bold">PAA Farm</p>
-      <p className="text-[15px] text-white/75">Hệ thống quản lý trang trại</p>
-      <span className="mt-10 size-7 animate-spin rounded-full border-[3px] border-white/25 border-t-white" aria-label="Đang tải" />
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-white text-brand-700" role="status" aria-label="Đang tải">
+      <video src="/cute_icon.mp4" autoPlay loop muted playsInline className="h-56 w-44 rounded-[24px] object-cover shadow-lg" />
+      <p className="mt-4 text-[22px] font-extrabold">Kiếm tiền thôi!</p>
     </div>
   );
 }
