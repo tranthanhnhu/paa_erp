@@ -41,32 +41,35 @@ export default function Login() {
 
   if (status === 'ready' && !busy) return <Navigate to={loc.state?.from ?? '/'} replace />;
   return (
-    <div className="grid min-h-dvh bg-bg lg:grid-cols-[1.1fr_1fr]">
-      {/* Desktop brand panel */}
-      <aside className="relative hidden overflow-hidden bg-brand-700 p-12 text-white lg:flex lg:flex-col">
-        <Logo variant="white" full className="h-16 w-auto self-start" />
-        <div className="mt-auto max-w-md">
-          <div className="mb-6 flex items-center gap-4">
-            <video src="/cute_icon.mp4" autoPlay loop muted playsInline className="h-28 w-22 rounded-[20px] object-cover shadow-lg" />
-            <p className="text-[26px] font-extrabold">Kiếm tiền thôi!</p>
+    <div className="grid min-h-dvh bg-bg lg:h-dvh lg:grid-cols-[1.1fr_1fr] lg:overflow-hidden">
+      {/* Desktop brand panel — vừa khít một màn hình, không cuộn */}
+      <aside className="relative hidden min-h-0 overflow-hidden bg-brand-700 px-12 py-10 text-white lg:flex lg:flex-col">
+        <Logo variant="white" full className="h-14 w-auto self-start" />
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center py-6">
+          <div className="relative">
+            <span aria-hidden className="absolute -inset-4 rounded-[36px] bg-white/10 blur-xl" />
+            <video src="/cute_icon.mp4" autoPlay loop muted playsInline className="relative aspect-[4/5] h-[min(40vh,320px)] rounded-[28px] object-cover shadow-2xl ring-4 ring-white/15" />
           </div>
-          <h2 className="text-[34px] font-bold leading-tight">Quản lý trang trại 30 ha trên một ứng dụng.</h2>
-          <p className="mt-3 text-[17px] text-white/80">Đàn bò & trâu, chuồng trại, thú y, thức ăn, vùng trồng, kho, thu chi,...</p>
-          <div className="mt-8 grid grid-cols-4 gap-3">
+          <p className="kiem-tien mt-5 text-[22px] font-extrabold tracking-wide">Kiếm tiền thôi!</p>
+        </div>
+        <div className="max-w-md">
+          <h2 className="text-[28px] font-bold leading-tight">Quản lý trang trại 30 ha trên một ứng dụng.</h2>
+          <p className="mt-2 text-[16px] text-white/80">Đàn bò & trâu, chuồng trại, thú y, thức ăn, vùng trồng, kho, thu chi,...</p>
+          <div className="mt-5 grid grid-cols-4 gap-3">
             {[Beef, Sprout, Warehouse, Tractor].map((I, i) => (
-              <span key={i} className="grid h-16 place-items-center rounded-2xl bg-white/10"><I className="size-7" /></span>
+              <span key={i} className="grid h-12 place-items-center rounded-2xl bg-white/10"><I className="size-6" /></span>
             ))}
           </div>
         </div>
         <svg className="pointer-events-none absolute -right-24 -top-24 size-[420px] text-white/5" viewBox="0 0 100 100" aria-hidden><circle cx="50" cy="50" r="50" fill="currentColor" /></svg>
       </aside>
 
-      <main className="flex flex-col items-center justify-center px-5 py-10">
-        <div className="w-full max-w-[400px]">
+      <main className="flex min-h-0 flex-col items-center overflow-y-auto px-5 py-10">
+        <div className="my-auto w-full max-w-[400px]">
           <div className="flex flex-col items-center text-center">
             <div className="flex items-center gap-3 lg:hidden">
               <video src="/cute_icon.mp4" autoPlay loop muted playsInline className="h-20 w-16 rounded-[16px] object-cover shadow-md" />
-              <p className="text-[20px] font-extrabold text-brand-700">Kiếm tiền thôi!</p>
+              <p className="kiem-tien kiem-tien--green text-[17px] font-extrabold tracking-wide">Kiếm tiền thôi!</p>
             </div>
             <Logo full className="mt-4 h-16 w-auto lg:mt-0" />
             <h1 className="mt-4 text-h1 text-ink">PAA Farm</h1>

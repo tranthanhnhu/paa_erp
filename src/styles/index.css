@@ -159,3 +159,19 @@
   #print-area table { page-break-inside: auto; }
   #print-area tr { page-break-inside: avoid; }
 }
+
+/* "Kiếm tiền thôi!" — chữ vàng ánh kim chạy sáng + nhún nhẹ */
+.kiem-tien {
+  background: linear-gradient(100deg, #f5d78e 0%, #c2995b 30%, #fff4cf 50%, #c2995b 70%, #f5d78e 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: kt-shine 3s linear infinite, kt-bob 2.4s ease-in-out infinite;
+}
+.kiem-tien--green {
+  background-image: linear-gradient(100deg, #166534 0%, #a8793f 35%, #e9c77f 50%, #a8793f 65%, #166534 100%);
+}
+@keyframes kt-shine { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+@keyframes kt-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .kiem-tien { animation: none; } }
