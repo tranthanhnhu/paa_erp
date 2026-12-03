@@ -67,11 +67,7 @@ export default function Login() {
       <main className="flex min-h-0 flex-col items-center overflow-y-auto px-5 py-10">
         <div className="my-auto w-full max-w-[400px]">
           <div className="flex flex-col items-center text-center">
-            <div className="flex items-center gap-3 lg:hidden">
-              <video src="/cute_icon.mp4" autoPlay loop muted playsInline className="h-20 w-16 rounded-[16px] object-cover shadow-md" />
-              <p className="kiem-tien kiem-tien--green text-[17px] font-extrabold tracking-wide">Kiếm tiền thôi!</p>
-            </div>
-            <Logo full className="mt-4 h-16 w-auto lg:mt-0" />
+            <Logo full className="h-16 w-auto" />
             <h1 className="mt-4 text-h1 text-ink">PAA Farm</h1>
             <p className="text-[15px] text-muted">Hệ thống quản lý trang trại</p>
           </div>
