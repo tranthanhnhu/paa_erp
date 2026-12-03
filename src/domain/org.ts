@@ -21,7 +21,7 @@ export interface Dept {
 
 export const DEPTS: Dept[] = [
   { key: 'dieu_hanh', name: 'Điều hành', color: '#166534', desc: 'Tổng quan trại, phê duyệt, cảnh báo, báo cáo', modules: ['farm', 'reports'], home: '/d/dieu_hanh' },
-  { key: 'mua_ban', name: 'Sổ mua bán bò', color: '#B45309', desc: 'Ghi mua vào, bán ra — tự tính lãi từng con', modules: ['admin'], home: '/admin/trades', page: true },
+  { key: 'mua_ban', name: 'Sổ mua bán bò', color: '#B45309', desc: 'Ghi mua vào, bán ra — tự tính lãi từng con', modules: ['trade'], home: '/admin/trades', page: true },
   { key: 'bo', name: 'Bò & thức ăn', color: '#92400E', desc: 'Đàn, chuồng, chế độ ăn, phối trộn, cho ăn', modules: ['herd', 'feed'], home: '/d/bo' },
   { key: 'thu_y', name: 'Thú y & ATSH', color: '#DC2626', desc: 'Đánh giá đàn, ca bệnh, tiêm phòng, ngừng thuốc', modules: ['vet'], home: '/d/thu_y' },
   { key: 'trong_trot', name: 'Trồng trọt', color: '#65A30D', desc: 'Vùng trồng, mùa vụ, thu hoạch, chi phí, năng suất', modules: ['crop'], home: '/d/trong_trot' },

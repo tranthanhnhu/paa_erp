@@ -225,7 +225,7 @@ function AppRoutes() {
           <Route path="/admin/users/new" element={g('admin', <S.I01N />, 'edit')} />
           <Route path="/admin/users/:id/perms" element={g('admin', <S.I03 />, 'edit')} />
           <Route path="/admin/catalog" element={g('admin', <S.I02 />)} />
-          <Route path="/admin/trades" element={g('admin', <S.I04 />)} />
+          <Route path="/admin/trades" element={g('trade', <S.I04 />)} />
 
           <Route path="*" element={<S.NotFound />} />
         </Routes>

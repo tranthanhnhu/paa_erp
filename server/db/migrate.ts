@@ -80,6 +80,15 @@ export async function upgradeData() {
       put.perms = its.map((u) => buildPermissionSet(u.id, u.roles));
       put.permLog = [{ id: MARK, at: farmClock().now, by: owner?.id ?? its[0]?.id ?? 'system', userId: its[0]?.id ?? 'system', text: 'Nâng IT lên toàn quyền' }];
     }
+    // Quyền "Sổ mua bán bò" (module trade) mới thêm: bộ quyền cũ chưa có → chủ trại & IT toàn quyền, người khác tắt (chủ trại tự bật cho ai cần).
+    const missing = (put.perms as typeof st.perms ?? st.perms!).filter((p) => !p.modules.trade);
+    if (missing.length) {
+      const top = new Set(st.users!.filter((u) => u.roles.some((r) => r === 'OWNER' || r === 'ADMIN')).map((u) => u.id));
+      const on = top.size ? { view: true, create: true, edit: true, confirm: true, approve: true } : undefined;
+      const off = { view: false, create: false, edit: false, confirm: false, approve: false };
+      const fixed = missing.map((p) => ({ ...p, modules: { ...p.modules, trade: top.has(p.userId) && on ? on : off } }));
+      put.perms = [...((put.perms as typeof st.perms) ?? []).filter((p) => !fixed.some((f) => f.userId === p.userId)), ...fixed];
+    }
     if (Object.keys(put).length) await writeChanges(tx, { put, del: {} });
   });
 }

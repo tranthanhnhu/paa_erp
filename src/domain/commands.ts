@@ -1143,6 +1143,7 @@ const schedulesToggle = def({
 // ===================== Quản trị =====================
 const ROLES = Object.keys(ROLE_LABEL) as [Role, ...Role[]];
 const admin: [ModuleKey, Level] = ['admin', 'edit'];
+const trade: [ModuleKey, Level] = ['trade', 'create'];
 /** Chủ trại hoặc IT — được thao tác cả tài khoản chủ trại. */
 const isTop = (u: { roles: readonly string[] }) => u.roles.includes('OWNER') || u.roles.includes('ADMIN');
 
@@ -1406,7 +1407,7 @@ const tradeSave = def({
     costs: z.array(z.object({ desc: text(120).min(1, 'Ghi nội dung chi phí'), amountLAK: z.number().finite().positive('Chi phí phải > 0').max(1e12) })).max(20).optional(),
   }),
   reads: ['trades'],
-  allow: admin,
+  allow: trade,
   run: (st, inp, ctx) => {
     const old = inp.id ? get(st.trades, inp.id, 'dòng') : undefined;
     const key = tagKey(inp.tag);
@@ -1425,7 +1426,7 @@ const tradeSave = def({
 const tradeDelete = def({
   input: z.object({ id }),
   reads: ['trades'],
-  allow: admin,
+  allow: trade,
   run: (st, inp) => ({ del: { trades: [get(st.trades, inp.id, 'dòng').id] } }),
 });
 

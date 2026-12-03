@@ -20,6 +20,7 @@ export const MODULE_ICON: Record<ModuleKey, LucideIcon> = {
   cash: Wallet,
   work: MessageSquareText,
   reports: FileDown,
+  trade: HandCoins,
   admin: ShieldCheck,
 };
 
@@ -100,7 +101,7 @@ export const QUICK_BY_ROLE: Record<Role, QuickAction[]> = {
     Q('Việc định kỳ', Repeat, '/work/routines', '#7C3AED', ['work', 'approve']),
   ],
   ADMIN: [
-    Q('Mua / bán bò', HandCoins, '/admin/trades', '#B45309', ['admin', 'edit']),
+    Q('Mua / bán bò', HandCoins, '/admin/trades', '#B45309', ['trade', 'create']),
     Q('Thêm tài khoản', UserPlus, '/admin/users/new', '#334155', ['admin', 'edit']),
     Q('Phân quyền', ShieldCheck, '/admin', '#334155', ['admin', 'edit']),
   ],
@@ -210,6 +211,8 @@ export const MODULE_LINKS: Record<ModuleKey, { label: string; to: string; need?:
   admin: [
     { id: 'I01', label: 'Tài khoản & phân quyền', to: '/admin' },
     { id: 'I02', label: 'Danh mục', to: '/admin/catalog' },
+  ],
+  trade: [
     { id: 'I04', label: 'Sổ mua bán bò (lãi lỗ)', to: '/admin/trades' },
   ],
 };

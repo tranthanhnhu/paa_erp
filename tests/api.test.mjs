@@ -495,6 +495,15 @@ test('sổ mua bán bò: chỉ quản trị thấy & ghi; mỗi con một dòng 
   const t = (await boot(huna)).trades.filter((x) => x.tag === 'T-API-1');
   assert.deepEqual(t.map((x) => x.kind).sort(), ['ban', 'mua']);
   assert.equal((await huna.cmd('trade.delete', { id: buy.data.result.id })).status, 200);
+  // Sếp gán quyền "Sổ mua bán bò" cho Chiến → Chiến xem & ghi được
+  const me = (await chien.get('/api/auth/me')).data.perms;
+  const on = { view: true, create: true, edit: true, confirm: false, approve: false };
+  assert.equal((await huna.cmd('admin.savePerms', { userId: 'u-chien', perms: { ...me, modules: { ...me.modules, trade: on } }, changes: ['Bật sổ mua bán'] })).status, 200);
+  assert.ok((await boot(chien)).trades.length > 0, 'được gán quyền → thấy sổ');
+  const r2 = await chien.cmd('trade.save', { ...row, tag: 'T-API-2' });
+  assert.equal(r2.status, 200, JSON.stringify(r2.data));
+  await huna.cmd('trade.delete', { id: r2.data.result.id });
+  await huna.cmd('admin.savePerms', { userId: 'u-chien', perms: me, changes: ['Tắt sổ mua bán'] });
 });
 
 test('IT toàn quyền; quản trị đổi thẳng mật khẩu, người dùng đăng nhập luôn không bị bắt đổi', async () => {

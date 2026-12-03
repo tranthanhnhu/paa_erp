@@ -46,7 +46,7 @@ export function TradeBook() {
   const p = usePerms();
   const me = useEffectiveUser();
   const [sp, setSp] = useSearchParams();
-  const canEdit = canDo(p, 'admin', 'edit');
+  const canEdit = canDo(p, 'trade', 'create');
   const [view, setView] = useState<'so' | 'con'>('so');
   const [period, setPeriod] = useState<Period>('all');
   const [from, setFrom] = useState(isoDate(addDays(TODAY, -30)));
