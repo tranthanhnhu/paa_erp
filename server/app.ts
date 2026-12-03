@@ -98,7 +98,7 @@ export function createApp() {
 
   api.post('/admin/reset-demo', requireAuth, wrap(async (req, res) => {
     if (!env.demoMode) throw new HttpError(404, 'Không hỗ trợ');
-    if (!req.session!.user.roles.includes('OWNER')) throw new HttpError(403, 'Chỉ chủ trại');
+    if (!req.session!.user.roles.some((r) => r === 'OWNER' || r === 'ADMIN')) throw new HttpError(403, 'Chỉ chủ trại / IT');
     await seedDatabase(db, { mode: 'demo', passwords: 'demo' });
     // Ghi nhật ký để máy khác thấy "số phiên bản" đổi và tải lại dữ liệu.
     await db.insert(schema.auditLog).values({ at: farmClock().now, userId: req.session!.user.id, command: 'admin.resetDemo', ok: true });

@@ -496,3 +496,18 @@ test('sổ mua bán bò: chỉ quản trị thấy & ghi; mỗi con một dòng 
   assert.deepEqual(t.map((x) => x.kind).sort(), ['ban', 'mua']);
   assert.equal((await huna.cmd('trade.delete', { id: buy.data.result.id })).status, 200);
 });
+
+test('IT toàn quyền; quản trị đổi thẳng mật khẩu, người dùng đăng nhập luôn không bị bắt đổi', async () => {
+  const nhu = await as('nhu');
+  assert.equal((await nhu.cmd('trade.save', { kind: 'mua', at: '2026-11-01T08:00', tag: 'IT-1', breed: 'Bò lai', weightKg: 200, amountLAK: 1000000 })).status, 200, 'IT ghi được sổ mua bán');
+  const me = await nhu.get('/api/auth/me');
+  assert.ok(Object.values(me.data.perms.modules).every((m) => m.view && m.create && m.edit && m.confirm && m.approve), 'IT có đủ mọi quyền');
+  assert.equal((await nhu.cmd('admin.resetPassword', { userId: 'u-chien', password: '123' })).status, 400, 'mật khẩu quá ngắn');
+  assert.equal((await nhu.cmd('admin.resetPassword', { userId: 'u-chien', password: 'chien2026' })).status, 200);
+  const c = new Client();
+  const r = await c.post('/api/auth/login', { username: 'chien', password: 'chien2026' });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.mustChangePassword, false, 'không bắt đổi mật khẩu');
+  assert.equal((await new Client().post('/api/auth/login', { username: 'chien', password: 'demo' })).status, 401, 'mật khẩu cũ hết hiệu lực');
+  assert.equal((await huna.post('/api/admin/reset-demo', {})).status, 200, 'trả lại mật khẩu demo cho các test khác');
+});

@@ -134,7 +134,8 @@ const ls = (s: string): LevelSet => ({
  */
 const TEMPLATE: Record<Role, Partial<Record<ModuleKey, string>>> = {
   OWNER: Object.fromEntries(MODULES.map((m) => [m.key, 'VCEKA'])),
-  ADMIN: { farm: 'V', herd: 'V', vet: 'V', feed: 'V', crop: 'V', warehouse: 'V', accounting: 'V', work: 'VC', reports: 'V', admin: 'VCEKA' },
+  // IT: toàn quyền như chủ trại (quản trị hệ thống, hỗ trợ mọi bộ phận).
+  ADMIN: Object.fromEntries(MODULES.map((m) => [m.key, 'VCEKA'])),
   FARM_MGR: { farm: 'VCEKA', herd: 'VA', vet: 'V', feed: 'V', crop: 'V', warehouse: 'VA', accounting: 'V', cash: 'V', work: 'VCKA', reports: 'VC' },
   HERD: { farm: 'V', herd: 'VCE', vet: 'VK', feed: 'VCEK', warehouse: 'VK', work: 'VC', reports: 'V' },
   VET: { farm: 'V', herd: 'VK', vet: 'VCEKA', feed: 'V', warehouse: 'V', work: 'VC', reports: 'V' },
@@ -149,7 +150,7 @@ const TEMPLATE: Record<Role, Partial<Record<ModuleKey, string>>> = {
 const MONEY_LIMIT: Record<Role, number> = {
   OWNER: 1_000_000_000,
   FARM_MGR: 1_000_000_000,
-  ADMIN: 1_000_000,
+  ADMIN: 1_000_000_000,
   VET: 1_000_000,
   CROP: 2_000_000,
   OPERATOR: 500_000,

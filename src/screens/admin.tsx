@@ -119,6 +119,29 @@ function PasswordSheet({ open, name, username, password, onClose }: { open: bool
   );
 }
 
+/** Quản trị đặt thẳng mật khẩu mới cho người dùng — họ đăng nhập bằng mật khẩu này luôn, muốn thì tự đổi ở "Tôi". */
+function SetPasswordSheet({ userId, name, username, onClose }: { userId: string; name: string; username: string; onClose: () => void }) {
+  const s = useApp();
+  const [pw, setPw] = useState('');
+  const ok = pw.length >= 6;
+  const save = () => void s.run('admin.resetPassword', { userId, password: pw }, { toast: `Đã đổi mật khẩu cho ${name}` }).then((r) => r && onClose());
+  const copy = () => void navigator.clipboard?.writeText(`PAA Farm — tài khoản ${username}, mật khẩu: ${pw}`).then(() => toast.success('Đã chép'), () => undefined);
+  return (
+    <Sheet open onClose={onClose} title={`Đổi mật khẩu · ${name}`} footer={<Button block size="lg" disabled={!ok} onClick={save}>LƯU MẬT KHẨU</Button>}>
+      <div className="space-y-3 pt-2">
+        <p className="text-muted">Tên đăng nhập <b className="text-ink">{username}</b></p>
+        <Field label="Mật khẩu mới" hint="Ít nhất 6 ký tự">
+          <div className="flex gap-2">
+            <Input aria-label="Mật khẩu mới" type="text" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Nhập mật khẩu mới" autoFocus />
+            <Button variant="outline" icon={Copy} disabled={!ok} onClick={copy} aria-label="Chép mật khẩu" />
+          </div>
+        </Field>
+        <p className="text-[14px] text-muted">Mật khẩu cũ hết hiệu lực ngay, {name} bị đăng xuất khỏi mọi máy. {name} dùng mật khẩu mới này luôn, muốn thì tự đổi lại ở mục “Tôi”.</p>
+      </div>
+    </Sheet>
+  );
+}
+
 // ===================== I03 — Phân quyền chi tiết =====================
 export function PermissionEditor() {
   const { id } = useParams();
@@ -130,9 +153,9 @@ export function PermissionEditor() {
   const [draft, setDraft] = useState<PermissionSet | undefined>(() => (saved ? structuredClone(saved) : undefined));
   const [open, setOpen] = useState<ModuleKey[]>(['herd', 'vet', 'cash']);
   const [copyOpen, setCopyOpen] = useState(false);
-  const [confirm, setConfirm] = useState<null | 'lock' | 'reset' | 'delete'>(null);
+  const [confirm, setConfirm] = useState<null | 'lock' | 'delete'>(null);
+  const [pwOpen, setPwOpen] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [newPw, setNewPw] = useState('');
   const template = useMemo(() => (draft ? templateModules(draft.templateRoles) : undefined), [draft]);
   if (!user || !draft || !template || !saved) return <Page title="Không tìm thấy" back><EmptyState icon={ShieldCheck} title="Tài khoản không tồn tại" /></Page>;
   const overrides = countOverrides(draft);
@@ -218,7 +241,7 @@ export function PermissionEditor() {
       <Section title="Tài khoản">
         <div className="grid gap-2 sm:grid-cols-3">
           <Button variant="outline" icon={user.active ? Lock : Unlock} onClick={() => setConfirm('lock')}>{user.active ? 'Khóa tài khoản' : 'Mở khóa'}</Button>
-          <Button variant="outline" icon={KeyRound} onClick={() => setConfirm('reset')}>Đặt lại mật khẩu</Button>
+          <Button variant="outline" icon={KeyRound} onClick={() => setPwOpen(true)}>Đổi mật khẩu</Button>
           {!user.roles.includes('OWNER') && user.id !== me?.id && <Button variant="outline" icon={Trash2} className="text-danger" onClick={() => setConfirm('delete')}>Xoá tài khoản</Button>}
         </div>
       </Section>
@@ -234,15 +257,14 @@ export function PermissionEditor() {
           ))}
         </ListCard>
       </Sheet>
-      <ConfirmSheet open={!!confirm} mode="confirm" onClose={() => setConfirm(null)} title={confirm === 'lock' ? (user.active ? `Khóa tài khoản ${user.name}?` : `Mở khóa ${user.name}?`) : confirm === 'delete' ? `Xoá tài khoản ${user.name}?` : 'Đặt lại mật khẩu?'} confirmLabel={confirm === 'delete' ? 'Xoá' : 'Đồng ý'}
+      <ConfirmSheet open={!!confirm} mode="confirm" onClose={() => setConfirm(null)} title={confirm === 'lock' ? (user.active ? `Khóa tài khoản ${user.name}?` : `Mở khóa ${user.name}?`) : `Xoá tài khoản ${user.name}?`} confirmLabel={confirm === 'delete' ? 'Xoá' : 'Đồng ý'}
         onConfirm={() => {
           if (confirm === 'lock') void s.run('admin.setActive', { userId: user.id, active: !user.active }, { toast: user.active ? 'Đã khóa tài khoản' : 'Đã mở khóa' });
-          if (confirm === 'reset') void s.run('admin.resetPassword', { userId: user.id }).then((r) => r && setNewPw(String(r.password)));
           if (confirm === 'delete') void s.run('admin.deleteUser', { userId: user.id }, { toast: `Đã xoá tài khoản ${user.name}` }).then((r) => r && navigate('/admin'));
         }}>
-        <p className="text-ink-2">{confirm === 'lock' && user.active ? 'Người này sẽ không đăng nhập được và bị đăng xuất khỏi mọi thiết bị.' : confirm === 'reset' ? 'Mật khẩu cũ hết hiệu lực ngay, mọi thiết bị bị đăng xuất. Hệ thống tạo mật khẩu tạm để bạn gửi cho người dùng.' : confirm === 'delete' ? 'Người này không đăng nhập được nữa và biến mất khỏi danh sách. Báo cáo, phiếu cũ vẫn giữ tên để tra cứu.' : ''}</p>
+        <p className="text-ink-2">{confirm === 'lock' && user.active ? 'Người này sẽ không đăng nhập được và bị đăng xuất khỏi mọi thiết bị.' : confirm === 'delete' ? 'Người này không đăng nhập được nữa và biến mất khỏi danh sách. Báo cáo, phiếu cũ vẫn giữ tên để tra cứu.' : ''}</p>
       </ConfirmSheet>
-      <PasswordSheet open={!!newPw} name={user.name} username={user.username} password={newPw} onClose={() => setNewPw('')} />
+      {pwOpen && <SetPasswordSheet userId={user.id} name={user.name} username={user.username} onClose={() => setPwOpen(false)} />}
       {editing && <UserEditSheet user={user} mode="admin" onClose={() => setEditing(false)} />}
     </Page>
   );

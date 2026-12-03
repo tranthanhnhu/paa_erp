@@ -61,7 +61,7 @@ export async function upgradeData() {
   const { farmClock } = await import('../time');
   const today = farmClock().today;
   await db.transaction(async (tx) => {
-    const st = await loadCollections(tx, ['plots', 'seasons', 'users']);
+    const st = await loadCollections(tx, ['plots', 'seasons', 'users', 'perms', 'permLog']);
     const put: Record<string, unknown[]> = {};
     if (!st.seasons!.length && st.plots!.length) {
       put.seasons = st.plots!.filter((p) => p.crop !== 'trong' && p.plantDate && p.plantDate <= today).map((p) => ({
@@ -71,6 +71,14 @@ export async function upgradeData() {
     const owner = st.users!.find((u) => u.roles.includes('OWNER') && !u.deleted);
     if (owner && !st.users!.some((u) => u.managerId)) {
       put.users = st.users!.filter((u) => u.id !== owner.id && !u.deleted).map((u) => ({ ...u, managerId: owner.id }));
+    }
+    // Một lần: IT (ADMIN) được nâng lên toàn quyền theo bộ quyền mẫu mới. Đánh dấu bằng dòng nhật ký để sau này chủ trại chỉnh tay không bị ghi đè.
+    const MARK = 'pl-it-full-v1';
+    if (!st.permLog!.some((l) => l.id === MARK)) {
+      const { buildPermissionSet } = await import('../../src/lib/permissions');
+      const its = st.users!.filter((u) => u.roles.includes('ADMIN') && !u.deleted);
+      put.perms = its.map((u) => buildPermissionSet(u.id, u.roles));
+      put.permLog = [{ id: MARK, at: farmClock().now, by: owner?.id ?? its[0]?.id ?? 'system', userId: its[0]?.id ?? 'system', text: 'Nâng IT lên toàn quyền' }];
     }
     if (Object.keys(put).length) await writeChanges(tx, { put, del: {} });
   });

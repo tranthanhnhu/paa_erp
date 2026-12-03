@@ -50,7 +50,8 @@ export interface Ctx {
   time: string; // HH:mm
   id: (prefix: string) => string;
   /** Mật khẩu tạm cho tài khoản mới / đặt lại (server tự băm) */
-  setPassword: (userId: string) => string;
+  /** Đặt mật khẩu: có `password` → dùng đúng mật khẩu đó (không bắt đổi); không có → tạo mật khẩu tạm, bắt đổi lần đầu. */
+  setPassword: (userId: string, password?: string) => string;
 }
 
 type St = Collections;
@@ -1142,6 +1143,8 @@ const schedulesToggle = def({
 // ===================== Quản trị =====================
 const ROLES = Object.keys(ROLE_LABEL) as [Role, ...Role[]];
 const admin: [ModuleKey, Level] = ['admin', 'edit'];
+/** Chủ trại hoặc IT — được thao tác cả tài khoản chủ trại. */
+const isTop = (u: { roles: readonly string[] }) => u.roles.includes('OWNER') || u.roles.includes('ADMIN');
 
 const adminAddUser = def({
   input: z.object({ username: z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{3,30}$/, 'Tên đăng nhập 3–30 ký tự a-z, 0-9'), name: text(60).min(2), phone: text(20), role: z.enum(ROLES), title: text(60).optional(), managerId: id.optional() }),
@@ -1150,7 +1153,7 @@ const adminAddUser = def({
   run: (st, inp, ctx) => {
     need(!st.users.some((u) => u.username === inp.username), 409, 'Tên đăng nhập đã tồn tại');
     need(!inp.managerId || st.users.some((u) => u.id === inp.managerId && !u.deleted), 400, 'Cấp trên không hợp lệ');
-    need(inp.role !== 'OWNER' || ctx.user.roles.includes('OWNER'), 403, 'Chỉ chủ trại tạo được tài khoản chủ');
+    need(inp.role !== 'OWNER' || isTop(ctx.user), 403, 'Chỉ chủ trại / IT tạo được tài khoản chủ');
     const uidv = `u-${inp.username.replace(/[^a-z0-9]/g, '')}`;
     need(!st.users.some((u) => u.id === uidv), 409, 'Tên đăng nhập đã tồn tại');
     const colors = ['#2563EB', '#16A34A', '#9333EA', '#EA580C', '#0891B2', '#DB2777', '#CA8A04'];
@@ -1169,7 +1172,7 @@ const adminSavePerms = def({
   allow: admin,
   run: (st, inp, ctx) => {
     const u = get(st.users, inp.userId, 'người dùng');
-    need(!u.roles.includes('OWNER') || ctx.user.roles.includes('OWNER'), 403, 'Không sửa được quyền của chủ trại');
+    need(!u.roles.includes('OWNER') || isTop(ctx.user), 403, 'Không sửa được quyền của chủ trại');
     const p = { ...inp.perms, userId: u.id } as PermissionSet;
     return { put: { perms: [p], permLog: inp.changes.map((t) => ({ id: ctx.id('pl'), at: ctx.now, by: ctx.user.id, userId: u.id, text: t })) } };
   },
@@ -1182,7 +1185,7 @@ const adminSetActive = def({
   run: (st, inp, ctx) => {
     const u = get(st.users, inp.userId, 'người dùng');
     need(u.id !== ctx.user.id, 409, 'Không tự khóa tài khoản của mình');
-    need(!u.roles.includes('OWNER') || ctx.user.roles.includes('OWNER'), 403, 'Không khóa được chủ trại');
+    need(!u.roles.includes('OWNER') || isTop(ctx.user), 403, 'Không khóa được chủ trại');
     return { put: { users: [{ ...u, active: inp.active }], permLog: [{ id: ctx.id('pl'), at: ctx.now, by: ctx.user.id, userId: u.id, text: inp.active ? 'Mở khóa tài khoản' : 'Khóa tài khoản' }] } };
   },
 });
@@ -1198,7 +1201,7 @@ const adminUpdateUser = def({
   run: (st, inp, ctx) => {
     const u = get(st.users, inp.userId, 'người dùng');
     need(!u.deleted, 409, 'Tài khoản đã xoá');
-    need(!u.roles.includes('OWNER') || ctx.user.roles.includes('OWNER'), 403, 'Không sửa được tài khoản chủ trại');
+    need(!u.roles.includes('OWNER') || isTop(ctx.user), 403, 'Không sửa được tài khoản chủ trại');
     need(!st.users.some((x) => x.id !== u.id && x.username === inp.username), 409, 'Tên đăng nhập đã có người dùng');
     const managerId = inp.managerId === undefined ? u.managerId : inp.managerId || undefined;
     if (managerId) {
@@ -1239,14 +1242,15 @@ const profileUpdate = def({
 });
 
 const adminResetPassword = def({
-  input: z.object({ userId: id }),
+  // Quản trị nhập thẳng mật khẩu mới cho người dùng; họ dùng luôn, thích thì tự đổi ở "Tôi".
+  input: z.object({ userId: id, password: z.string().min(6, 'Mật khẩu ít nhất 6 ký tự').max(100) }),
   reads: ['users'],
   allow: admin,
   run: (st, inp, ctx) => {
     const u = get(st.users, inp.userId, 'người dùng');
-    need(!u.roles.includes('OWNER') || ctx.user.roles.includes('OWNER'), 403, 'Không đặt lại được mật khẩu chủ trại');
-    const password = ctx.setPassword(u.id);
-    return { put: { permLog: [{ id: ctx.id('pl'), at: ctx.now, by: ctx.user.id, userId: u.id, text: 'Đặt lại mật khẩu' }] }, result: { password } };
+    need(!u.roles.includes('OWNER') || isTop(ctx.user), 403, 'Không đổi được mật khẩu chủ trại');
+    ctx.setPassword(u.id, inp.password);
+    return { put: { permLog: [{ id: ctx.id('pl'), at: ctx.now, by: ctx.user.id, userId: u.id, text: 'Đổi mật khẩu' }] }, result: { ok: true } };
   },
 });
 

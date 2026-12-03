@@ -89,12 +89,12 @@ export async function runCommand(name: string, body: unknown, session: Session):
         // Cấu hình trại (barem bồn dầu, tỉ giá, khu chuồng…) đọc mới mỗi lệnh — luôn đúng bản đang lưu.
         applySettings((await loadCollections(tx, ['settings'])).settings);
         const st = guard(await loadCollections(tx, def.reads), def.reads);
-        const passwords = new Map<string, string>();
+        const passwords = new Map<string, { p: string; temp: boolean }>();
         const ctx: Ctx = {
           ...baseCtx(session, clock),
-          setPassword: (userId) => {
-            const p = tempPassword();
-            passwords.set(userId, p);
+          setPassword: (userId, given) => {
+            const p = given ?? tempPassword();
+            passwords.set(userId, { p, temp: !given });
             return p;
           },
         };
@@ -106,9 +106,9 @@ export async function runCommand(name: string, body: unknown, session: Session):
           throw e;
         }
         const changes = await writeChanges(tx, { put: out.put ?? {}, del: out.del ?? {} });
-        for (const [userId, p] of passwords) {
+        for (const [userId, { p, temp }] of passwords) {
           await tx.update(schema.users)
-            .set({ passwordHash: await bcrypt.hash(p, 10), mustChangePassword: true, tokenVersion: sql`${schema.users.tokenVersion} + 1` })
+            .set({ passwordHash: await bcrypt.hash(p, 10), mustChangePassword: temp, tokenVersion: sql`${schema.users.tokenVersion} + 1` })
             .where(eq(schema.users.id, userId));
         }
         await tx.insert(schema.auditLog).values({ at: clock.now, userId: session.user.id, command: name, input: redact(name, input), ok: true });
