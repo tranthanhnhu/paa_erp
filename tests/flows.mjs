@@ -528,6 +528,7 @@ await step('Sổ mua bán bò: mua có ảnh + người đi mua (mã con tự t�
   await page.locator('button', { hasText: 'Mua vào' }).first().click();
   // Đơn hàng 2 con, mua cân: tiền tự = cân × giá/kg; mỗi con bắt buộc ảnh
   await sheet().getByLabel('Tên chủ bò').fill('Anh Flow Test');
+  await sheet().getByLabel('CCCD').fill('012345678901');
   await sheet().getByLabel('Người đi').selectOption({ index: 2 });
   await sheet().getByLabel('Loại con 1', { exact: true }).selectOption('Bò Wagyu');
   await sheet().getByRole('tab', { name: 'Cái' }).first().click();
@@ -535,11 +536,12 @@ await step('Sổ mua bán bò: mua có ảnh + người đi mua (mã con tự t�
   await sheet().getByLabel('Cân con 1').fill('300');
   await sheet().getByLabel('Giá mỗi kg con 1').fill('66666');
   assert.equal(await sheet().locator('button', { hasText: /^LƯU \(/ }).isDisabled(), true, 'chưa có ảnh thì không lưu được');
-  await addPhoto(sheet(), 0);
+  await addPhoto(sheet(), 1); // ô 0 là ảnh người bán
   await sheet().locator('button', { hasText: 'Thêm con bò' }).click();
   await sheet().getByRole('tab', { name: 'Đực' }).nth(1).click();
   await sheet().getByLabel('Cân con 2').fill('400');
-  await addPhoto(sheet(), 1);
+  await addPhoto(sheet(), 2);
+  assert.match(await sheet().locator('[data-testid=seller-count]').innerText(), /Mua 2 con/, 'tự đếm số con');
   assert.match(await sheet().locator('[data-testid=order-total]').innerText(), /46\.666\.200[\s\S]*2 con · 1 đực · 1 cái/);
   assert.equal(await sheet().locator('button', { hasText: /^LƯU \(/ }).isEnabled(), true);
   // Sheet dài trên điện thoại: playwright cuộn trang nền làm nút "trôi" giữa các lần thử → bấm thẳng.
@@ -548,7 +550,7 @@ await step('Sổ mua bán bò: mua có ảnh + người đi mua (mã con tự t�
   await page.locator('button', { hasText: 'Đơn hàng' }).click();
   assert.match(await page.locator('[data-testid=order-card]').first().innerText(), /Anh Flow Test[\s\S]*2 con · 1 đực · 1 cái/);
   await page.locator('[data-testid=order-card]').first().click();
-  assert.match(await sheet().locator('[data-testid=order-detail]').innerText(), /Mua cân[\s\S]*Bò Wagyu · Cái[\s\S]*Bò Wagyu · Đực/, 'chi tiết đơn');
+  assert.match(await sheet().locator('[data-testid=order-detail]').innerText(), /Mua cân[\s\S]*012345678901[\s\S]*Bò Wagyu · Cái[\s\S]*Bò Wagyu · Đực/, 'chi tiết đơn');
   await sheet().getByLabel('Đóng').click();
   await page.locator('button', { hasText: /^Nuôi \(/ }).click();
   await page.locator('[data-testid=feed-board]').waitFor();

@@ -21,7 +21,7 @@ import type { User } from '@/mock/users';
 import type { Task, WorkReport } from '@/mock/work';
 import type { Approval } from '@/mock/approvals';
 import { stockOf, plotStock } from '@/lib/derive';
-import { nextTag, splitLot, tagKey } from './trade';
+import { nextTag, tagKey } from './trade';
 import { PHOTO_URL_RE, type Collections, type CollKey, type Notification, type ChangeSet } from './model';
 
 // ===================== Hạ tầng =====================
@@ -1401,6 +1401,9 @@ const tradeSave = def({
     priceMode: z.enum(['can', 'cash', 'lo']).optional(),
     pricePerKg: z.number().finite().positive().max(1e10).optional(),
     orderNo: text(40).optional(),
+    cccd: text(20).optional(),
+    partyPhotos: photos(0, 6).optional(),
+    location: text(300).optional(),
     weightKg: z.number().finite().min(0).max(3000),
     amountLAK: z.number().finite().positive('Nhập số tiền').max(1e13),
     party: text(120).optional(),
@@ -1425,7 +1428,8 @@ const tradeSave = def({
     const opt = (v?: string) => v || undefined;
     const row = {
       id: old?.id ?? ctx.id(inp.kind === 'mua' ? 'MB' : 'BB'), kind: inp.kind, at: inp.at, tag: inp.tag, breed: inp.breed, sex: inp.sex,
-      species: inp.species ?? 'bo', priceMode: inp.priceMode ?? 'cash', pricePerKg: inp.priceMode === 'can' ? inp.pricePerKg : undefined, orderNo: opt(inp.orderNo), weighs: old?.weighs, weightKg: inp.weightKg, amountLAK: Math.round(inp.amountLAK),
+      species: inp.species ?? 'bo', priceMode: inp.priceMode ?? 'cash', pricePerKg: inp.priceMode === 'can' ? inp.pricePerKg : undefined, orderNo: opt(inp.orderNo), weighs: old?.weighs,
+      cccd: inp.cccd !== undefined ? opt(inp.cccd) : old?.cccd, partyPhotos: inp.partyPhotos ?? old?.partyPhotos, location: inp.location !== undefined ? opt(inp.location) : old?.location, weightKg: inp.weightKg, amountLAK: Math.round(inp.amountLAK),
       party: opt(inp.party), phone: opt(inp.phone), address: opt(inp.address), note: opt(inp.note), staff: opt(inp.staff), photos: inp.photos ?? [], costs: (inp.costs ?? []).map((x) => ({ desc: x.desc, amountLAK: Math.round(x.amountLAK) })), by: old?.by ?? ctx.user.id, createdAt: old?.createdAt ?? ctx.now,
     };
     return { put: { trades: [row] }, result: { id: row.id } };
@@ -1446,9 +1450,9 @@ const tradeOrder = def({
     at: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, 'Ngày giờ không hợp lệ'),
     species: z.enum(['bo', 'trau']),
     priceMode: z.enum(['can', 'cash']),
-    /** Trả tiền cả lô: mua cân → một giá/kg chung; mua cash → một tổng tiền, app tự chia ra từng con theo cân. */
-    lot: z.boolean().optional(),
-    lotLAK: z.number().finite().positive('Nhập tiền cả lô').max(1e14).optional(),
+    cccd: text(20).optional(),
+    partyPhotos: photos(0, 6).optional(),
+    location: text(300).optional(),
     party: text(120).optional(),
     phone: text(30).optional(),
     address: text(200).optional(),
@@ -1460,7 +1464,7 @@ const tradeOrder = def({
       sex: z.enum(['duc', 'cai'], { error: 'Chọn giới tính' }),
       weightKg: z.number().finite().min(0).max(3000),
       pricePerKg: z.number().finite().positive().max(1e10).optional(),
-      amountLAK: z.number().finite().min(0).max(1e13).optional(),
+      amountLAK: z.number().finite().positive('Nhập số tiền từng con').max(1e13),
       photos: photos(1, 8),
       note: text(300).optional(),
     })).min(1, 'Thêm ít nhất 1 con').max(100),
@@ -1469,17 +1473,10 @@ const tradeOrder = def({
   allow: trade,
   run: (st, inp, ctx) => {
     need(!st.trades.some((t) => t.orderNo === inp.orderNo), 409, `Mã đơn ${inp.orderNo} đã có — mở đơn đó để sửa`);
-    // Cả lô: server tự chia lại (không tin số chia từ máy) → tổng các con luôn đúng bằng tiền cả lô.
-    const cashLot = !!inp.lot && inp.priceMode === 'cash';
-    need(!cashLot || (inp.lotLAK ?? 0) > 0, 400, 'Nhập tiền cả lô');
-    need(!inp.lot || inp.priceMode !== 'can' || new Set(inp.animals.map((a) => a.pricePerKg)).size === 1, 400, 'Trả cả lô: dùng một giá/kg chung');
-    const lot = cashLot ? splitLot(Math.round(inp.lotLAK ?? 0), inp.animals.map((a) => a.weightKg)) : undefined;
+    // Mua hàng: trả giá từng con, tổng đơn = cộng các con.
+    need(inp.orderNo.startsWith(inp.animals.length > 1 ? 'DH-' : 'ML-'), 400, 'Mã đơn: 1 con dùng ML-, từ 2 con dùng DH-');
     inp.animals.forEach((a, i) => {
-      if (lot) return;
-      try {
-        need((a.amountLAK ?? 0) > 0, 400, 'Nhập số tiền');
-        checkPrice({ ...a, amountLAK: a.amountLAK!, priceMode: inp.priceMode });
-      } catch (e) { throw new CmdError(400, `Con thứ ${i + 1}: ${(e as Error).message}`); }
+      try { checkPrice({ ...a, priceMode: inp.priceMode }); } catch (e) { throw new CmdError(400, `Con thứ ${i + 1}: ${(e as Error).message}`); }
     });
     // Chi phí cả chuyến chia đều cho từng con (con cuối nhận phần lẻ) để lãi lỗ từng con vẫn đúng tổng.
     const n = inp.animals.length;
@@ -1491,8 +1488,9 @@ const tradeOrder = def({
     const opt = (v?: string) => v || undefined;
     let tag = Number(nextTag(st.trades));
     const rows = inp.animals.map((a, i) => ({
-      id: ctx.id('MB'), kind: 'mua' as const, at: inp.at, tag: String(tag++), breed: a.breed, sex: a.sex, species: inp.species, priceMode: cashLot ? 'lo' as const : inp.priceMode,
-      pricePerKg: inp.priceMode === 'can' ? a.pricePerKg : undefined, orderNo: inp.orderNo, weightKg: a.weightKg, amountLAK: lot ? lot[i] : Math.round(a.amountLAK!),
+      id: ctx.id('MB'), kind: 'mua' as const, at: inp.at, tag: String(tag++), breed: a.breed, sex: a.sex, species: inp.species, priceMode: inp.priceMode,
+      pricePerKg: inp.priceMode === 'can' ? a.pricePerKg : undefined, orderNo: inp.orderNo, weightKg: a.weightKg, amountLAK: Math.round(a.amountLAK),
+      cccd: opt(inp.cccd), partyPhotos: inp.partyPhotos ?? [], location: opt(inp.location),
       party: opt(inp.party), phone: opt(inp.phone), address: opt(inp.address), staff: opt(inp.staff), note: opt(a.note) ?? opt(inp.note),
       photos: a.photos, costs: share(i), by: ctx.user.id, createdAt: ctx.now,
     }));

@@ -307,7 +307,7 @@ export function PhotoStrip({ urls, at, size = 80, className }: { urls: string[];
   );
 }
 
-export function PhotoPicker({ photos, onChange, max = 6, label = 'Ảnh', hint }: { photos: Photo[]; onChange: (p: Photo[]) => void; max?: number; label?: string; hint?: string }) {
+export function PhotoPicker({ photos, onChange, max = 6, label = 'Ảnh', hint, required }: { photos: Photo[]; onChange: (p: Photo[]) => void; max?: number; label?: string; hint?: string; required?: boolean }) {
   const camera = useRef<HTMLInputElement>(null);
   const library = useRef<HTMLInputElement>(null);
   const latest = useRef(photos);
@@ -338,7 +338,7 @@ export function PhotoPicker({ photos, onChange, max = 6, label = 'Ảnh', hint }
           <Camera className="size-[18px]" aria-hidden /> {label}
         </span>
         <span className="num text-caption text-muted" aria-live="polite">
-          {uploading ? `đang tải ${uploading} ảnh…` : photos.length ? `${photos.length}/${max}` : 'tuỳ chọn'}
+          {uploading ? `đang tải ${uploading} ảnh…` : photos.length ? `${photos.length}/${max}` : required ? 'bắt buộc' : 'tuỳ chọn'}
         </span>
       </div>
       <div className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1 pt-2 scrollbar-none">

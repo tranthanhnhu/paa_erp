@@ -64,6 +64,13 @@
       "when": 1796351669605,
       "tag": "0008_trade_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "5",
+      "when": 1796368737175,
+      "tag": "0009_trade_seller",
+      "breakpoints": true
     }
   ]
 }

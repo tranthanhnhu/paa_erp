@@ -5,18 +5,18 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowDownToLine, ArrowUpFromLine, Camera, ChartColumn, ChevronDown, FileSpreadsheet, Pencil, Plus, Scale, Search, Trash2 } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, Camera, ChartColumn, ChevronDown, FileSpreadsheet, MapPin, Pencil, Plus, Scale, Search, Trash2 } from 'lucide-react';
 import { useApp, useEffectiveUser, usePerms } from '@/store/app';
 import { canDo } from '@/lib/permissions';
 import { TODAY, TODAY_ISO, THIS_MONTH, addDays, fmtDM, fmtTime, isoDate, lak, lakShort, num, nowIso } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { buildExcelXml, download } from '@/lib/exporters';
-import { BREEDS_BY, PRICE_MODE_LABEL, ROUTE_LABEL, SEX_LABEL, SPECIES_LABEL, costOf, feedingOf, LOT_STATUS_LABEL, nextOrderNo, openTags, routeOf, splitLot, tagKey, tradeLots, tradeOrders, type TradeOrder, type PriceMode, type Species, type Trade, type TradeKind, type TradeLot } from '@/domain/trade';
+import { BREEDS_BY, PRICE_MODE_LABEL, ROUTE_LABEL, SEX_LABEL, SPECIES_LABEL, costOf, feedingOf, LOT_STATUS_LABEL, nextOrderNo, openTags, routeOf, tagKey, tradeLots, tradeOrders, type TradeOrder, type PriceMode, type Species, type Trade, type TradeKind, type TradeLot } from '@/domain/trade';
 import { tradeGoKg } from '@/domain/settings';
 import { NumInput } from '@/screens/catalog';
 import { Page } from '@/components/shell';
 import { ChartCard, Legend, LineTrend, useChartTheme } from '@/components/charts';
-import { Button, Card, EmptyState, ToggleRow, Field, Input, Segmented, Select } from '@/components/ui';
+import { Button, Card, EmptyState, Field, Input, Segmented, Select } from '@/components/ui';
 import { ConfirmSheet, PhotoPicker, Sheet, photoUrls, useLightbox, type Photo } from '@/components/overlay';
 
 const KIND: Record<TradeKind, { label: string; cls: string }> = {
@@ -349,7 +349,7 @@ function TradeSheet({ init, lots, onClose }: { init: Trade | 'ban'; lots: TradeL
             <Button size="lg" className="flex-1" disabled={!ok} onClick={() => void submit()}>LƯU</Button>
           </div>
         )}>
-        <div className="space-y-4 pt-2">
+        <div className="space-y-3 pt-1" data-compact>
           {kind === 'ban' && !old && (
             <Field label="Chọn con bán" required>
               {open.length > 6 ? (
@@ -411,7 +411,7 @@ function TradeSheet({ init, lots, onClose }: { init: Trade | 'ban'; lots: TradeL
           </div>
 
           <div>
-            <PhotoPicker photos={pics} onChange={setPics} max={8} label={`Ảnh con ${who}`} />
+            <PhotoPicker photos={pics} onChange={setPics} max={8} label={`Ảnh con ${who}`} required={kind === 'mua'} />
             {needPhoto && <p className="mt-1 text-[13px] font-semibold text-danger">Bắt buộc chụp ảnh con {who}</p>}
           </div>
 
@@ -464,42 +464,40 @@ function OrderSheet({ onClose }: { onClose: () => void }) {
   const [at, setAt] = useState(nowIso());
   const [species, setSpecies] = useState<Species>('bo');
   const [mode, setMode] = useState<'can' | 'cash'>('can');
-  const [lot, setLot] = useState(false);
-  const [lotKg, setLotKg] = useState(0);
-  const [lotLAK, setLotLAK] = useState(0);
   const [staff, setStaff] = useState('');
   const [party, setParty] = useState('');
   const [phone, setPhone] = useState('');
+  const [cccd, setCccd] = useState('');
   const [address, setAddress] = useState('');
-  const [more, setMore] = useState(false);
+  const [location, setLocation] = useState('');
+  const [partyPics, setPartyPics] = useState<Photo[]>([]);
   const [note, setNote] = useState('');
   const [costs, setCosts] = useState<{ desc: string; amount: number }[]>([]);
   const [list, setList] = useState<Animal[]>(() => [newAnimal()]);
-  // 1 con = mua lẻ (ML-…), nhiều con = đơn hàng (DH-…)
+  // 1 con = mua lẻ (ML-…), từ 2 con = đơn hàng (DH-…)
   const orderNo = nextOrderNo(s.trades, at.slice(0, 10), list.length > 1 ? 'DH' : 'ML');
   const staffOpts = s.users.filter((u) => u.active && !u.deleted).map((u) => u.name);
-  const cashLot = lot && mode === 'cash';
-  const perKgOf = (a: Animal) => (lot ? lotKg : a.perKg);
-  const shares = cashLot ? splitLot(lotLAK, list.map((a) => a.kg)) : [];
-  const amountOf = (a: Animal, i: number) => (mode === 'can' ? Math.round(a.kg * perKgOf(a)) : cashLot ? shares[i] ?? 0 : a.cash);
+  // Đi mua: trả giá từng con, tổng đơn = cộng các con.
+  const amountOf = (a: Animal) => (mode === 'can' ? Math.round(a.kg * a.perKg) : a.cash);
   const set = (k: number, patch: Partial<Animal>) => setList((xs) => xs.map((a) => (a.key === k ? { ...a, ...patch } : a)));
   const costRows = costs.filter((c) => c.desc.trim() && c.amount > 0);
   const cost = costRows.reduce((a, c) => a + c.amount, 0);
-  const total = cashLot ? lotLAK : list.reduce((a, x, i) => a + amountOf(x, i), 0);
+  const total = list.reduce((a, x) => a + amountOf(x), 0);
   const duc = list.filter((a) => a.sex === 'duc').length;
   const cai = list.filter((a) => a.sex === 'cai').length;
   const kg = list.reduce((a, x) => a + x.kg, 0);
-  const bad = list.map((a, i) => [
+  const bad = list.map((a) => [
     !a.breed.trim() && 'loại', !a.sex && 'giới tính',
-    mode === 'can' && !(a.kg > 0) && 'cân', mode === 'can' && !lot && !(a.perKg > 0) && 'giá/kg', mode === 'cash' && !lot && !(a.cash > 0) && 'số tiền',
+    mode === 'can' && !(a.kg > 0) && 'cân', mode === 'can' && !(a.perKg > 0) && 'giá/kg', mode === 'cash' && !(a.cash > 0) && 'số tiền',
     !a.pics.length && 'ảnh',
-  ].filter(Boolean).join(', ') || (amountOf(a, i) < 0 ? 'số tiền' : ''));
-  const ok = bad.every((b) => !b) && (!cashLot || lotLAK > 0) && (!lot || mode !== 'can' || lotKg > 0) && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(at);
+  ].filter(Boolean).join(', '));
+  const ok = bad.every((b) => !b) && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(at);
   const submit = async () => {
     const r = await s.run('trade.order', {
-      orderNo, at, species, priceMode: mode, lot, lotLAK: cashLot ? lotLAK : undefined, party: party.trim(), phone: phone.trim(), address: address.trim(), staff: staff.trim(), note: note.trim(),
+      orderNo, at, species, priceMode: mode, party: party.trim(), phone: phone.trim(), cccd: cccd.trim(), address: address.trim(), location: location.trim(),
+      partyPhotos: photoUrls(partyPics), staff: staff.trim(), note: note.trim(),
       costs: costRows.map((c) => ({ desc: c.desc.trim(), amountLAK: c.amount })),
-      animals: list.map((a, i) => ({ breed: a.breed.trim(), sex: a.sex as 'duc' | 'cai', weightKg: a.kg, pricePerKg: mode === 'can' ? perKgOf(a) : undefined, amountLAK: cashLot ? undefined : amountOf(a, i), photos: photoUrls(a.pics) })),
+      animals: list.map((a) => ({ breed: a.breed.trim(), sex: a.sex as 'duc' | 'cai', weightKg: a.kg, pricePerKg: mode === 'can' ? a.perKg : undefined, amountLAK: amountOf(a), photos: photoUrls(a.pics) })),
     }, { toast: `Đã ghi ${orderNo}: ${list.length} con ✓` });
     if (r) onClose();
   };
@@ -510,72 +508,107 @@ function OrderSheet({ onClose }: { onClose: () => void }) {
       footer={(
         <div className="flex items-center gap-3">
           <div className="num min-w-0 flex-1 leading-tight" data-testid="order-total">
-            <p className="truncate text-[16px] font-bold">{lak(total)}</p>
-            <p className="truncate text-[12px] text-ink-2">{list.length} con · {duc} đực · {cai} cái{kg ? ` · ${num(kg, 1)} kg` : ''}{cost ? ` · chi phí ${lakShort(cost)}` : ''}</p>
+            <p className="truncate text-[19px] font-extrabold text-ink">{lak(total)}</p>
+            <p className="truncate text-[13px] font-bold text-ink">{list.length} con · {duc} đực · {cai} cái{kg ? ` · ${num(kg, 1)} kg` : ''}{cost ? ` · chi phí ${lakShort(cost)}` : ''}</p>
           </div>
           <Button size="lg" className="shrink-0" disabled={!ok} onClick={() => void submit()}>LƯU ({list.length} con)</Button>
         </div>
       )}>
-      <div className="space-y-4 pt-2">
-        <div className="grid gap-3 md:grid-cols-[auto_1fr]">
-          <Segmented size="lg" value={species} onChange={(v) => { setSpecies(v); setList((xs) => xs.map((a) => ({ ...a, breed: '' }))); }} options={[{ value: 'bo' as const, label: 'Bò' }, { value: 'trau' as const, label: 'Trâu' }]} />
-          <Segmented size="lg" value={mode} onChange={setMode} options={MODE_OPTS} />
-        </div>
-        <div className="rounded-[14px] border border-line px-3">
-          <ToggleRow label="Trả tiền cả lô" hint={lot ? (mode === 'can' ? 'Một giá mỗi kg cho cả lô' : 'Một số tiền cho cả lô — app tự chia từng con theo cân') : 'Tắt: nhập giá từng con'} checked={lot} onChange={setLot} />
-          {lot && (
-            <div className="pb-3">
-              {mode === 'can'
-                ? <Field label="Giá mỗi kg (cả lô)" required><MoneyInput value={lotKg} onChange={setLotKg} label="Giá mỗi kg cả lô" /></Field>
-                : <Field label={`Tiền cả lô (${list.length} con)`} required><MoneyInput value={lotLAK} onChange={setLotLAK} label="Tiền cả lô" /></Field>}
-              {cashLot && !list.every((a) => a.kg > 0) && <p className="mt-1 text-[13px] text-muted">Chưa đủ cân các con → tạm chia đều.</p>}
-            </div>
-          )}
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Người bán"><Input aria-label="Tên chủ bò" value={party} onChange={(e) => setParty(e.target.value)} placeholder="Tên nhà bán" /></Field>
-          <Field label="Người đi mua"><StaffSelect value={staff} onChange={setStaff} options={staffOpts} /></Field>
+      <div className="space-y-3 pt-1" data-compact>
+        {/* Khung người bán — nhập một lần cho cả đơn */}
+        <section className="space-y-2.5 rounded-[16px] border-2 border-brand-600/30 bg-brand-50/40 p-3 dark:bg-brand-600/5" data-testid="seller-box">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[15px] font-bold text-brand-700 dark:text-brand-600">Người bán</p>
+            <span className="num rounded-full bg-brand-600 px-3 py-0.5 text-[18px] font-extrabold text-white" data-testid="seller-count">Mua {list.length} con</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
+            <Field label="Tên" className="col-span-2 md:col-span-1"><Input aria-label="Tên chủ bò" value={party} onChange={(e) => setParty(e.target.value)} placeholder="Tên người bán" /></Field>
+            <Field label="SĐT"><Input aria-label="SĐT" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
+            <Field label="CCCD"><Input aria-label="CCCD" inputMode="numeric" value={cccd} onChange={(e) => setCccd(e.target.value.slice(0, 20))} /></Field>
+            <Field label="Ngày giờ" className="col-span-2 md:col-span-1"><Input type="datetime-local" aria-label="Ngày giờ" value={at} onChange={(e) => setAt(e.target.value)} /></Field>
+            <Field label="Địa chỉ" className="col-span-2"><Input aria-label="Địa chỉ" value={address} onChange={(e) => setAddress(e.target.value)} /></Field>
+            <LocationField value={location} onChange={setLocation} className="col-span-2" />
+            <Field label="Người đi mua"><StaffSelect value={staff} onChange={setStaff} options={staffOpts} /></Field>
+            <Field label="Ghi chú" className="md:col-span-3"><Input aria-label="Ghi chú" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+          </div>
+          <PhotoPicker photos={partyPics} onChange={setPartyPics} max={6} label="Ảnh người bán / giấy tờ" />
+        </section>
+
+        <div className="flex flex-wrap gap-2">
+          <Segmented value={species} onChange={(v) => { setSpecies(v); setList((xs) => xs.map((a) => ({ ...a, breed: '' }))); }} options={[{ value: 'bo' as const, label: 'Bò' }, { value: 'trau' as const, label: 'Trâu' }]} />
+          <Segmented value={mode} onChange={setMode} options={MODE_OPTS} />
         </div>
 
         <div className="space-y-3" data-testid="order-animals">
           {list.map((a, i) => (
-            <div key={a.key} className="space-y-3 rounded-[14px] border border-line bg-surface-2/50 p-3" data-testid="order-animal">
+            <div key={a.key} className="space-y-2 rounded-[14px] border border-line bg-surface-2/50 p-2.5" data-testid="order-animal">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[15px] font-bold">Con {i + 1}{amountOf(a, i) > 0 && <span className="num ml-2 text-[14px] font-semibold text-ink-2">{mode === 'can' ? `${num(a.kg, 1)} kg × ${num(perKgOf(a))} = ` : cashLot ? '≈ ' : ''}{lak(amountOf(a, i))}</span>}</p>
+                <p className="text-[16px] font-extrabold">Con {i + 1}{amountOf(a) > 0 && <span className="num ml-2 text-[15px] font-extrabold text-brand-700 dark:text-brand-600">{mode === 'can' ? `${num(a.kg, 1)} kg × ${num(a.perKg)} = ` : ''}{lak(amountOf(a))}</span>}</p>
                 {list.length > 1 && <button type="button" aria-label={`Bỏ con ${i + 1}`} onClick={() => setList((xs) => xs.filter((x) => x.key !== a.key))} className="grid size-9 place-items-center rounded-[10px] text-muted hover:bg-red-50 hover:text-danger"><Trash2 className="size-4" /></button>}
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2.5 md:grid-cols-[1.3fr_auto_1fr_1fr]">
                 <Field label="Loại" required><BreedSelect key={species} species={species} value={a.breed} onChange={(v) => set(a.key, { breed: v })} label={`Loại con ${i + 1}`} /></Field>
-                <Field label="Giới tính" required><Segmented size="lg" value={a.sex} onChange={(v) => set(a.key, { sex: v })} options={[{ value: 'duc' as const, label: 'Đực' }, { value: 'cai' as const, label: 'Cái' }]} /></Field>
+                <Field label="Giới tính" required><Segmented value={a.sex} onChange={(v) => set(a.key, { sex: v })} options={[{ value: 'duc' as const, label: 'Đực' }, { value: 'cai' as const, label: 'Cái' }]} /></Field>
                 <Field label="Cân" required={mode === 'can'}><NumInput value={a.kg} onChange={(v) => set(a.key, { kg: v })} suffix="kg" label={`Cân con ${i + 1}`} /></Field>
-                {mode === 'can' && !lot && <Field label="Giá mỗi kg" required><MoneyInput value={a.perKg} onChange={(v) => set(a.key, { perKg: v })} label={`Giá mỗi kg con ${i + 1}`} /></Field>}
-                {mode === 'cash' && !lot && <Field label="Số tiền" required><MoneyInput value={a.cash} onChange={(v) => set(a.key, { cash: v })} label={`Số tiền con ${i + 1}`} /></Field>}
+                {mode === 'can'
+                  ? <Field label="Giá mỗi kg" required><MoneyInput value={a.perKg} onChange={(v) => set(a.key, { perKg: v })} label={`Giá mỗi kg con ${i + 1}`} /></Field>
+                  : <Field label="Số tiền" required><MoneyInput value={a.cash} onChange={(v) => set(a.key, { cash: v })} label={`Số tiền con ${i + 1}`} /></Field>}
               </div>
-              <PhotoPicker photos={a.pics} onChange={(p) => set(a.key, { pics: p })} max={4} label={`Ảnh con ${i + 1}`} />
+              <PhotoPicker photos={a.pics} onChange={(p) => set(a.key, { pics: p })} max={4} label={`Ảnh con ${i + 1}`} required />
               {bad[i] && <p className="text-[13px] font-semibold text-danger">Còn thiếu: {bad[i]}</p>}
             </div>
           ))}
-          <Button variant="outline" icon={Plus} className="w-full" onClick={() => setList((xs) => [...xs, newAnimal(xs[xs.length - 1]?.breed, xs[xs.length - 1]?.perKg)])}>Thêm con {who}</Button>
+          <Button icon={Plus} className="h-11! w-full font-bold" onClick={() => setList((xs) => [...xs, newAnimal(xs[xs.length - 1]?.breed, xs[xs.length - 1]?.perKg)])}>Thêm con {who}</Button>
         </div>
 
         <CostsEditor kind="mua" costs={costs} onChange={setCosts} hint={list.length > 1 ? `Chi phí cả chuyến — chia đều ${list.length} con` : undefined} />
-
-        {more ? (
-          <div className="grid gap-3 rounded-[14px] border border-line p-3 md:grid-cols-2">
-            <Field label="Ngày giờ"><Input type="datetime-local" aria-label="Ngày giờ" value={at} onChange={(e) => setAt(e.target.value)} /></Field>
-            <Field label="SĐT người bán"><Input aria-label="SĐT" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
-            <Field label="Địa chỉ"><Input aria-label="Địa chỉ" value={address} onChange={(e) => setAddress(e.target.value)} /></Field>
-            <Field label="Ghi chú"><Input aria-label="Ghi chú" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-          </div>
-        ) : (
-          <button type="button" onClick={() => setMore(true)} className="flex items-center gap-1 text-[15px] font-semibold text-brand-700 dark:text-brand-600">
-            <ChevronDown className="size-4" />Thêm: ngày giờ khác, SĐT, địa chỉ, ghi chú
-          </button>
-        )}
       </div>
     </Sheet>
   );
 }
+
+/** Định vị người bán: tự lấy vị trí hiện tại, hoặc dán link Google Maps. */
+function LocationField({ value, onChange, className }: { value: string; onChange: (v: string) => void; className?: string }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const locate = () => {
+    if (!navigator.geolocation) { setErr('Máy không hỗ trợ định vị'); return; }
+    setBusy(true); setErr('');
+    const ok = (p: GeolocationPosition) => { setBusy(false); onChange(`${p.coords.latitude.toFixed(6)},${p.coords.longitude.toFixed(6)}`); };
+    const fail = (e: GeolocationPositionError) => {
+      setBusy(false);
+      setErr(e.code === 1 ? 'Chưa cho phép vị trí — bật quyền Vị trí cho trình duyệt rồi thử lại'
+        : e.code === 3 ? 'Hết thời gian chờ — ra chỗ thoáng hoặc dán link Google Maps'
+          : 'Máy chưa bật Định vị (GPS / Dịch vụ vị trí) — bật lên rồi thử lại, hoặc dán link Google Maps');
+    };
+    // Thử GPS chính xác trước; không được thì lấy vị trí thường (Wi-Fi / mạng), chấp nhận vị trí gần đây.
+    navigator.geolocation.getCurrentPosition(ok, (e) => {
+      if (e.code === 1) return fail(e);
+      navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: false, timeout: 20000, maximumAge: 600000 });
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+  };
+  const href = mapHref(value);
+  return (
+    <Field label="Định vị" className={className}>
+      <div className="flex gap-2">
+        <Input aria-label="Định vị" value={value} onChange={(e) => onChange(e.target.value)} placeholder="Dán link Google Maps hoặc bấm Lấy vị trí" />
+        <Button variant="outline" icon={MapPin} className="shrink-0" disabled={busy} onClick={locate}>{busy ? 'Đang lấy…' : 'Lấy vị trí'}</Button>
+      </div>
+      <div className="flex flex-wrap gap-x-3 text-[12px]">
+        {href && <a href={href} target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline dark:text-brand-600">Xem trên Google Maps</a>}
+        <a href="https://www.google.com/maps" target="_blank" rel="noreferrer" className="text-muted underline">Mở Google Maps để chọn</a>
+        {err && <span className="w-full text-danger">{err}</span>}
+      </div>
+    </Field>
+  );
+}
+/** "lat,lng" → link Google Maps; link sẵn thì giữ nguyên. */
+const mapHref = (v?: string) => {
+  const x = v?.trim();
+  if (!x) return undefined;
+  if (/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(x)) return `https://www.google.com/maps?q=${x.replace(/\s+/g, '')}`;
+  return /^https:\/\/(www\.)?(google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(x) ? x : undefined;
+};
 
 /** Đơn hàng: thẻ gọn (mã, ngày, người bán, số con, tổng tiền) — bấm để xem chi tiết. */
 function OrderList({ orders, onOpen }: { orders: TradeOrder[]; onOpen: (key: string) => void }) {
@@ -584,7 +617,7 @@ function OrderList({ orders, onOpen }: { orders: TradeOrder[]; onOpen: (key: str
       {orders.map((o, i) => (
         <button key={o.no || o.rows[0].id} type="button" onClick={() => onOpen(o.no || o.rows[0].id)} data-testid="order-card"
           className={cn('flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-surface-2', i > 0 && 'border-t border-line')}>
-          <PhotoCell urls={o.rows.flatMap((r) => r.photos?.slice(0, 1) ?? [])} at={o.at} />
+          <PhotoCell urls={o.rows.flatMap((r) => r.photos?.slice(0, 1) ?? [])} at={o.at} plain />
           <div className="min-w-0 flex-1">
             <p className="truncate text-[15px] font-bold">{o.no || 'Mua lẻ'} <span className="font-normal text-muted">· {fmtDM(o.at.slice(0, 10))}{o.party ? ` · ${o.party}` : ''}</span></p>
             <p className="num truncate text-[13px] text-ink-2">{o.rows.length} con · {o.duc} đực · {o.cai} cái{o.kg ? ` · ${num(o.kg)} kg` : ''}</p>
@@ -603,7 +636,7 @@ function OrderDetail({ o, lots, canEdit, onEdit, onClose }: { o: TradeOrder; lot
   const lotOf = (t: Trade) => lots.find((l) => l.key === tagKey(t.tag));
   const info: [string, string | undefined][] = [
     ['Ngày giờ', when(o.at)], ['Loài', SPECIES_LABEL[spOf(first)]], ['Hình thức', PRICE_MODE_LABEL[first.priceMode ?? 'cash']],
-    ['Người bán', o.party], ['SĐT', first.phone], ['Địa chỉ', first.address], ['Người đi mua', o.staff], ['Ghi chú', first.note],
+    ['Người bán', o.party], ['SĐT', first.phone], ['CCCD', first.cccd], ['Địa chỉ', first.address], ['Người đi mua', o.staff], ['Ghi chú', first.note],
   ];
   return (
     <Sheet open onClose={onClose} size="lg" title={o.no || 'Mua lẻ'}>
@@ -615,6 +648,8 @@ function OrderDetail({ o, lots, canEdit, onEdit, onClose }: { o: TradeOrder; lot
         </div>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[14px]">
           {info.filter(([, v]) => v).map(([k, v]) => <Fragment key={k}><dt className="text-muted">{k}</dt><dd className="font-medium">{v}</dd></Fragment>)}
+          {first.location && <><dt className="text-muted">Định vị</dt><dd>{mapHref(first.location) ? <a href={mapHref(first.location)} target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline dark:text-brand-600">Xem bản đồ</a> : first.location}</dd></>}
+          {!!first.partyPhotos?.length && <><dt className="text-muted">Ảnh người bán</dt><dd><PhotoCell urls={first.partyPhotos} at={o.at} small /></dd></>}
           {[...costs].map(([k, v]) => <Fragment key={`c${k}`}><dt className="text-muted">{k}</dt><dd className="num font-medium text-danger">{lak(v)}</dd></Fragment>)}
         </dl>
         <div className="overflow-hidden rounded-[12px] border border-line">
@@ -622,7 +657,7 @@ function OrderDetail({ o, lots, canEdit, onEdit, onClose }: { o: TradeOrder; lot
             const l = lotOf(r);
             return (
               <button key={r.id} type="button" disabled={!canEdit} onClick={() => onEdit(r)} className={cn('flex w-full items-center gap-3 px-3 py-2 text-left enabled:hover:bg-surface-2', i > 0 && 'border-t border-line')}>
-                <PhotoCell urls={r.photos ?? []} at={r.at} />
+                <PhotoCell urls={r.photos ?? []} at={r.at} plain />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[15px] font-semibold">#{l?.no ?? ''} {r.breed}{r.sex ? ` · ${SEX_LABEL[r.sex]}` : ''}</p>
                   <p className="num truncate text-[13px] text-muted">{r.weightKg ? `${num(r.weightKg, 1)} kg` : 'chưa cân'}{r.priceMode === 'can' && r.pricePerKg ? ` × ${num(r.pricePerKg)}` : ''}{l ? ` · ${l.status === 'da_ban' ? `đã bán ${l.profit != null ? `(lãi ${lakShort(l.profit)})` : ''}` : 'chưa bán'}` : ''}</p>
@@ -766,7 +801,9 @@ function StaffSelect({ value, onChange, options }: { value: string; onChange: (v
 }
 
 /** Ô ảnh trong bảng: rê chuột (PC) hiện ảnh nhỏ; bấm (cả điện thoại) mở xem to. */
-function PhotoCell({ urls, at, small }: { urls: string[]; at: string; small?: boolean }) {
+function PhotoCell({ urls, at, small, plain }: { urls: string[]; at: string; small?: boolean; plain?: boolean }) {
+  // plain: chỉ hiện ảnh (dùng bên trong một nút khác — không lồng nút trong nút)
+  if (plain && urls.length) return <span aria-hidden className="relative size-11 shrink-0 overflow-hidden rounded-[10px] bg-surface-2 ring-1 ring-line"><img src={urls[0]} alt="" loading="lazy" className="size-full object-cover" />{urls.length > 1 && <span className="absolute right-0 bottom-0 rounded-tl-md bg-black/60 px-1 text-[10px] font-bold text-white">+{urls.length - 1}</span>}</span>;
   if (!urls.length) return <span aria-hidden className={cn('grid shrink-0 place-items-center rounded-[10px] bg-surface-2 text-muted/50', small ? 'size-8' : 'size-11')}><Camera className="size-4" /></span>;
   return <PhotoThumb urls={urls} at={at} small={small} />;
 }

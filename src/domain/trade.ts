@@ -9,20 +9,10 @@ export const SEX_LABEL: Record<TradeSex, string> = { duc: 'Đực', cai: 'Cái' 
 export type Species = 'bo' | 'trau';
 export const SPECIES_LABEL: Record<Species, string> = { bo: 'Bò', trau: 'Trâu' };
 /** Mua cân (cân × giá/kg) hoặc mua cash (thoả thuận nguyên con). */
-/** Mua cân (cân × giá/kg) hoặc mua cash. 'lo' = mua cash trả cả lô một giá (app chia ra từng con theo cân). */
+/** Mua cân (cân × giá/kg) hoặc mua cap (giá nguyên con). 'lo' = dữ liệu cũ (trả cả lô) — chỉ để hiển thị. */
 export type PriceMode = 'can' | 'cash' | 'lo';
 export const PRICE_MODE_LABEL: Record<PriceMode, string> = { can: 'Mua cân', cash: 'Mua cap', lo: 'Mua cap · trả cả lô' };
 
-/** Chia tổng tiền cả lô cho từng con: theo cân nếu con nào cũng có cân, không thì chia đều; con cuối nhận phần lẻ để cộng đủ tổng. */
-export function splitLot(total: number, kgs: number[]): number[] {
-  const n = kgs.length;
-  if (!n) return [];
-  const byKg = kgs.every((k) => k > 0);
-  const sum = byKg ? kgs.reduce((a, k) => a + k, 0) : n;
-  const parts = kgs.map((k) => Math.floor((total * (byKg ? k : 1)) / sum));
-  parts[n - 1] = total - parts.slice(0, -1).reduce((a, x) => a + x, 0);
-  return parts;
-}
 /** Một lần cân lại khi đang nuôi. */
 export interface TradeWeigh { at: string; kg: number }
 
@@ -42,6 +32,10 @@ export interface Trade {
   pricePerKg?: number;
   /** Mã đơn hàng — một lần đi mua ở một nhà được nhiều con thì chung một mã. */
   orderNo?: string;
+  /** Người bán: số CCCD, ảnh, định vị ("lat,lng" hoặc link Google Maps). */
+  cccd?: string;
+  partyPhotos?: string[];
+  location?: string;
   /** Các lần cân lại khi đang nuôi (chỉ ở dòng mua). */
   weighs?: TradeWeigh[];
   /** Giới tính: đực / cái (tuỳ chọn). */
@@ -182,7 +176,9 @@ export function tradeOrders(trades: readonly Trade[]): TradeOrder[] {
   const by = new Map<string, Trade[]>();
   for (const t of trades) if (t.kind === 'mua') { const k = t.orderNo || `#${t.id}`; by.set(k, [...(by.get(k) ?? []), t]); }
   return [...by.entries()].map(([k, rows]) => {
-    rows.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : 1));
+    // Cùng giờ (cùng đơn) → theo số thứ tự con đã nhập.
+    const n = (t: Trade) => Number(/(\d+)\s*$/.exec(t.tag)?.[1] ?? 0);
+    rows.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : n(a) - n(b) || (a.id < b.id ? -1 : 1)));
     return {
       no: k.startsWith('#') ? '' : k, at: rows[0].at, party: rows.find((r) => r.party)?.party, staff: rows.find((r) => r.staff)?.staff, rows,
       total: rows.reduce((s, r) => s + r.amountLAK, 0), cost: rows.reduce((s, r) => s + costOf(r), 0), kg: rows.reduce((s, r) => s + (r.weightKg || 0), 0),

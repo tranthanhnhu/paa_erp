@@ -172,3 +172,12 @@
 @keyframes kt-shine { from { background-position: 100% 0; } to { background-position: -150% 0; } }
 @keyframes kt-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .kiem-tien { animation: none; } }
+
+/* Form gọn (sổ mua bán): input / ô chọn / nút chọn / ô ảnh thấp hơn để đỡ chiếm chỗ. */
+[data-compact] select,
+[data-compact] .h-12 { height: 2.5rem; }
+[data-compact] [role="tab"] { height: 2.125rem; font-size: 14px; }
+[data-compact] [role="tablist"] { padding: 3px; }
+[data-compact] label { font-size: 13px; }
+[data-compact] .space-y-1\.5 > :not(:last-child) { margin-bottom: 0.25rem; }
+[data-compact] .size-\[88px\] { width: 64px; height: 64px; }
