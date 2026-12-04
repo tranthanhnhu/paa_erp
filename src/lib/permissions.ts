@@ -95,7 +95,7 @@ export const MODULES: ModuleDef[] = [
   { key: 'cash', name: 'Thu chi & hoá đơn', color: '#BE123C', path: '/cash', desc: 'Phiếu thu chi ₭, hóa đơn' },
   { key: 'work', name: 'Báo cáo công việc', color: '#7C3AED', path: '/work', desc: 'Báo cáo ngày, vấn đề, giao việc' },
   { key: 'reports', name: 'Báo cáo & xuất file', color: '#0369A1', path: '/reports', desc: 'Dashboard, PDF, Excel' },
-  { key: 'trade', name: 'Sổ mua bán bò', color: '#B45309', path: '/admin/trades', desc: 'Mua vào, bán ra, lãi lỗ từng con' },
+  { key: 'trade', name: 'Sổ mua bán bò & trâu', color: '#B45309', path: '/admin/trades', desc: 'Mua theo đơn hàng, bán ra, lãi lỗ từng con, theo dõi nuôi' },
   { key: 'admin', name: 'Quản trị', color: '#334155', path: '/admin', desc: 'Tài khoản, phân quyền, danh mục' },
 ];
 export const MODULE_BY_KEY = Object.fromEntries(MODULES.map((m) => [m.key, m])) as Record<ModuleKey, ModuleDef>;

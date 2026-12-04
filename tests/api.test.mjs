@@ -485,8 +485,10 @@ test('sổ mua bán bò: chỉ quản trị thấy & ghi; mỗi con một dòng 
   const huna = await as('huna');
   const chien = await as('chien');
   assert.equal((await boot(chien)).trades.length, 0, 'người ngoài quản trị không nhận dữ liệu sổ');
-  const row = { kind: 'mua', at: '2026-11-01T08:00', tag: 'T-API-1', breed: 'Brahman', weightKg: 200, amountLAK: 10_000_000 };
+  const row = { kind: 'mua', at: '2026-11-01T08:00', tag: 'T-API-1', breed: 'Brahman', sex: 'duc', weightKg: 200, amountLAK: 10_000_000, photos: [photo] };
   assert.equal((await chien.cmd('trade.save', row)).status, 403);
+  assert.equal((await huna.cmd('trade.save', { ...row, photos: [] })).status, 400, 'mua vào bắt buộc ảnh');
+  assert.equal((await huna.cmd('trade.save', { ...row, priceMode: 'can', pricePerKg: 60_000 })).status, 400, 'mua cân: tiền phải = cân × giá/kg');
   const buy = await huna.cmd('trade.save', row);
   assert.equal(buy.status, 200, JSON.stringify(buy.data));
   assert.equal((await huna.cmd('trade.save', { ...row, tag: ' t-api-1 ' })).status, 409, 'trùng dòng mua cùng mã (không phân biệt hoa thường)');
@@ -495,6 +497,31 @@ test('sổ mua bán bò: chỉ quản trị thấy & ghi; mỗi con một dòng 
   const t = (await boot(huna)).trades.filter((x) => x.tag === 'T-API-1');
   assert.deepEqual(t.map((x) => x.kind).sort(), ['ban', 'mua']);
   assert.equal((await huna.cmd('trade.delete', { id: buy.data.result.id })).status, 200);
+  // Đơn hàng: 1 chuyến 2 con, mua cân, chi phí chia đều, mỗi con bắt buộc ảnh
+  const ord = { orderNo: 'DH-API-01', at: '2026-11-02T08:00', species: 'trau', priceMode: 'can', party: 'Nhà A', staff: 'Chiến Bò', costs: [{ desc: 'Xe chở', amountLAK: 1_000_001 }],
+    animals: [{ breed: 'Trâu nội', sex: 'duc', weightKg: 300, pricePerKg: 40_000, amountLAK: 12_000_000, photos: [photo] }, { breed: 'Trâu nội', sex: 'cai', weightKg: 410, pricePerKg: 40_000, amountLAK: 16_400_000, photos: [photo] }] };
+  assert.equal((await huna.cmd('trade.order', { ...ord, animals: [{ ...ord.animals[0], photos: [] }] })).status, 400, 'con thiếu ảnh');
+  const o = await huna.cmd('trade.order', ord);
+  assert.equal(o.status, 200, JSON.stringify(o.data));
+  assert.equal((await huna.cmd('trade.order', ord)).status, 409, 'trùng mã đơn');
+  const rows = (await boot(huna)).trades.filter((x) => x.orderNo === 'DH-API-01');
+  assert.equal(rows.length, 2);
+  assert.ok(rows.every((x) => x.species === 'trau' && x.party === 'Nhà A' && x.at === ord.at));
+  assert.equal(rows.reduce((a, x) => a + x.costs.reduce((b, c) => b + c.amountLAK, 0), 0), 1_000_001, 'chi phí chia đủ tổng');
+  const w = await huna.cmd('trade.weigh', { id: rows[0].id, at: '2026-11-20T07:00', kg: 330 });
+  assert.equal(w.status, 200, JSON.stringify(w.data));
+  assert.deepEqual((await boot(huna)).trades.find((x) => x.id === rows[0].id).weighs, [{ at: '2026-11-20T07:00', kg: 330 }]);
+  for (const x of rows) await huna.cmd('trade.delete', { id: x.id });
+  assert.equal((await huna.cmd('trade.save', { ...row, tag: 'T-NOSEX', sex: undefined })).status, 400, 'mua mới bắt buộc giới tính');
+  // Cả lô: 3 con 65.000.001 ₭ → chia theo cân, cộng đúng tổng
+  const lo = await huna.cmd('trade.order', { ...ord, orderNo: 'DH-API-LO', priceMode: 'cash', lot: true, lotLAK: 65_000_001, costs: [],
+    animals: [100, 200, 300].map((kg) => ({ breed: 'Trâu nội', sex: 'duc', weightKg: kg, photos: [photo] })) });
+  assert.equal(lo.status, 200, JSON.stringify(lo.data));
+  const lr = (await boot(huna)).trades.filter((x) => x.orderNo === 'DH-API-LO').sort((a, b) => a.weightKg - b.weightKg);
+  assert.deepEqual(lr.map((x) => x.amountLAK), [10_833_333, 21_666_667, 32_500_001]);
+  assert.ok(lr.every((x) => x.priceMode === 'lo'));
+  assert.equal((await huna.cmd('trade.order', { ...ord, orderNo: 'DH-API-LO2', lot: true, animals: [ord.animals[0], { ...ord.animals[1], pricePerKg: 45_000, amountLAK: 18_450_000 }] })).status, 400, 'cân cả lô: giá/kg phải chung');
+  for (const x of lr) await huna.cmd('trade.delete', { id: x.id });
   // Sếp gán quyền "Sổ mua bán bò" cho Chiến → Chiến xem & ghi được
   const me = (await chien.get('/api/auth/me')).data.perms;
   const on = { view: true, create: true, edit: true, confirm: false, approve: false };
@@ -508,7 +535,7 @@ test('sổ mua bán bò: chỉ quản trị thấy & ghi; mỗi con một dòng 
 
 test('IT toàn quyền; quản trị đổi thẳng mật khẩu, người dùng đăng nhập luôn không bị bắt đổi', async () => {
   const nhu = await as('nhu');
-  assert.equal((await nhu.cmd('trade.save', { kind: 'mua', at: '2026-11-01T08:00', tag: 'IT-1', breed: 'Bò lai', weightKg: 200, amountLAK: 1000000 })).status, 200, 'IT ghi được sổ mua bán');
+  assert.equal((await nhu.cmd('trade.save', { kind: 'mua', at: '2026-11-01T08:00', tag: 'IT-1', breed: 'Bò lai', sex: 'cai', weightKg: 200, amountLAK: 1000000, photos: [photo] })).status, 200, 'IT ghi được sổ mua bán');
   const me = await nhu.get('/api/auth/me');
   assert.ok(Object.values(me.data.perms.modules).every((m) => m.view && m.create && m.edit && m.confirm && m.approve), 'IT có đủ mọi quyền');
   assert.equal((await nhu.cmd('admin.resetPassword', { userId: 'u-chien', password: '123' })).status, 400, 'mật khẩu quá ngắn');

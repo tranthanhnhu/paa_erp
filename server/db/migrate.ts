@@ -61,7 +61,7 @@ export async function upgradeData() {
   const { farmClock } = await import('../time');
   const today = farmClock().today;
   await db.transaction(async (tx) => {
-    const st = await loadCollections(tx, ['plots', 'seasons', 'users', 'perms', 'permLog']);
+    const st = await loadCollections(tx, ['plots', 'seasons', 'users', 'perms', 'permLog', 'trades']);
     const put: Record<string, unknown[]> = {};
     if (!st.seasons!.length && st.plots!.length) {
       put.seasons = st.plots!.filter((p) => p.crop !== 'trong' && p.plantDate && p.plantDate <= today).map((p) => ({
@@ -88,6 +88,17 @@ export async function upgradeData() {
       const off = { view: false, create: false, edit: false, confirm: false, approve: false };
       const fixed = missing.map((p) => ({ ...p, modules: { ...p.modules, trade: top.has(p.userId) && on ? on : off } }));
       put.perms = [...((put.perms as typeof st.perms) ?? []).filter((p) => !fixed.some((f) => f.userId === p.userId)), ...fixed];
+    }
+    // Dòng mua cũ chưa có mã đơn → mã mua lẻ ML-YYMMDD-01, -02… theo thứ tự trong ngày.
+    const loose = st.trades!.filter((t) => t.kind === 'mua' && !t.orderNo).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : 1));
+    if (loose.length) {
+      const { nextOrderNo } = await import('../../src/domain/trade');
+      const all = [...st.trades!];
+      put.trades = loose.map((t) => {
+        const row = { ...t, orderNo: nextOrderNo(all, t.at.slice(0, 10), 'ML') };
+        all.push(row);
+        return row;
+      });
     }
     if (Object.keys(put).length) await writeChanges(tx, { put, del: {} });
   });

@@ -10,6 +10,7 @@ import { RATES, CASH_CATEGORIES, ASSETS, SHARED_SPLIT, type Currency, type Fixed
 import { FUEL_TANKS, FUEL_MACHINES, type FuelTank } from '@/mock/warehouse';
 import { STAFF } from '@/mock/users';
 import { MAP_SUMMARY } from '@/mock/crop';
+import { DEFAULT_GO_KG } from './trade';
 
 export interface FarmInfo { name: string; totalHa: number; forestHa: number; pondHa: number }
 export interface PenEdit { id: string; code: string; zoneName: string; type: string; capacity: number }
@@ -29,6 +30,7 @@ export interface SettingsMap {
   sharedSplit: Record<string, Record<ProdZone, number>>;
   mixes: MixRecipe[];
   unitKg: Record<string, number>;
+  trade: { goKg: number };
 }
 export type SettingKey = keyof SettingsMap;
 export interface SettingRow { id: string; value: unknown }
@@ -36,10 +38,14 @@ export interface SettingRow { id: string; value: unknown }
 export const SETTING_LABEL: Record<SettingKey, string> = {
   farm: 'Thông tin trang trại', pens: 'Khu chuồng', stages: 'Nhóm đàn', rations: 'Chế độ ăn', rates: 'Tỉ giá',
   tanks: 'Bồn dầu & barem', machines: 'Máy nhận dầu', staff: 'Nhân công thời vụ', cashCats: 'Hạng mục thu chi', assets: 'Tài sản cố định', sharedSplit: 'Tỉ lệ phân bổ chi phí chung',
-  mixes: 'Công thức phối trộn', unitKg: 'Quy đổi đơn vị ra kg',
+  mixes: 'Công thức phối trộn', unitKg: 'Quy đổi đơn vị ra kg', trade: 'Mức cân đi luôn (sổ mua bán)',
 };
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+
+let GO_KG = DEFAULT_GO_KG;
+/** Mức cân (kg): mua về từ mức này trở lên → ưu tiên đi luôn; nhẹ hơn → nuôi. */
+export const tradeGoKg = () => GO_KG;
 
 /** Cấu hình hiện hành, đọc từ các hằng số đang dùng. */
 export function currentSettings(): SettingsMap {
@@ -57,6 +63,7 @@ export function currentSettings(): SettingsMap {
     sharedSplit: clone(SHARED_SPLIT),
     mixes: clone(MIX_RECIPES),
     unitKg: { ...UNIT_KG },
+    trade: { goKg: GO_KG },
   };
 }
 
@@ -97,6 +104,7 @@ export function applySettings(rows: SettingRow[] | undefined) {
   replace(MIX_RECIPES, pick('mixes'));
   for (const k of Object.keys(UNIT_KG)) delete UNIT_KG[k];
   Object.assign(UNIT_KG, pick('unitKg'));
+  GO_KG = pick('trade').goKg;
 }
 
 // ===================== Kiểm tra dữ liệu từng khoá =====================
@@ -135,6 +143,7 @@ export const SETTING_SCHEMA = {
     steps: z.array(z.string().trim().min(1).max(300)).max(20), note: z.string().trim().max(300).optional(),
   })).max(30).refine((a) => new Set(a.map((r) => r.id)).size === a.length, 'Mã công thức bị trùng'),
   unitKg: z.record(z.string().max(64), z.number().positive('Phải > 0').max(10_000)),
+  trade: z.object({ goKg: z.number().positive('Mức cân phải > 0').max(3000) }),
 } satisfies { [K in SettingKey]: z.ZodType<SettingsMap[K]> };
 
 export const SETTING_KEYS = Object.keys(SETTING_SCHEMA) as SettingKey[];

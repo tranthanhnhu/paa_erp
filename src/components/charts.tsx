@@ -103,7 +103,7 @@ export function ChartCard<T extends Record<string, unknown>>({ title, subtitle, 
   );
 }
 
-export function LineTrend({ data, xKey, series, norm, height = 220, unit, digits = 2, yDomain }: { data: Record<string, unknown>[]; xKey: string; series: SeriesDef[]; norm?: { value?: number; key?: string; label: string }; height?: number; unit?: string; digits?: number; yDomain?: [number | string, number | string] }) {
+export function LineTrend({ data, xKey, series, norm, height = 220, unit, digits = 2, yDomain, curve = 'monotone' }: { data: Record<string, unknown>[]; xKey: string; series: SeriesDef[]; norm?: { value?: number; key?: string; label: string }; height?: number; unit?: string; digits?: number; yDomain?: [number | string, number | string]; curve?: 'monotone' | 'linear' }) {
   const t = useChartTheme();
   return (
     <div style={{ height }} className="w-full">
@@ -111,12 +111,12 @@ export function LineTrend({ data, xKey, series, norm, height = 220, unit, digits
         <LineChart data={data} margin={{ top: 8, right: 12, left: -8, bottom: 0 }}>
           <CartesianGrid stroke={t.grid} vertical={false} />
           <XAxis dataKey={xKey} tick={{ fill: t.axis, fontSize: 12 }} tickLine={false} axisLine={{ stroke: t.grid }} interval="preserveStartEnd" />
-          <YAxis tick={{ fill: t.axis, fontSize: 12 }} tickLine={false} axisLine={false} width={44} domain={yDomain ?? ['auto', 'auto']} tickFormatter={(v) => num(v, digits)} />
+          <YAxis allowDecimals={digits > 0} tick={{ fill: t.axis, fontSize: 12 }} tickLine={false} axisLine={false} width={44} domain={yDomain ?? ['auto', 'auto']} tickFormatter={(v) => num(v, digits)} />
           <Tooltip content={<ChartTooltip unit={unit} digits={digits} />} cursor={{ stroke: t.axis, strokeDasharray: '3 3' }} />
           {norm?.value != null && <ReferenceLine y={norm.value} stroke={t.norm} strokeDasharray="6 4" strokeWidth={1.5} />}
           {norm?.key && <Line type="monotone" dataKey={norm.key} name={norm.label} stroke={t.norm} strokeDasharray="6 4" strokeWidth={1.5} dot={false} activeDot={false} />}
           {series.map((s) => (
-            <Line key={s.key} type="monotone" dataKey={s.key} name={s.label} stroke={t.series[s.slot]} strokeWidth={2} dot={{ r: 3, strokeWidth: 2, fill: t.surface }} activeDot={{ r: 5, stroke: t.surface, strokeWidth: 2 }} isAnimationActive={false} />
+            <Line key={s.key} type={curve} dataKey={s.key} name={s.label} stroke={t.series[s.slot]} strokeWidth={curve === 'linear' ? 2.5 : 2} dot={{ r: 3, strokeWidth: 2, fill: t.surface }} activeDot={{ r: 5, stroke: t.surface, strokeWidth: 2 }} isAnimationActive={false} />
           ))}
         </LineChart>
       </ResponsiveContainer>
