@@ -19,11 +19,13 @@ import { ConfirmSheet, Sheet } from '@/components/overlay';
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 // ===================== Ô nhập số (chấp nhận dấu phẩy) =====================
+// Số 0 hiện là ô trống (chữ 0 mờ làm gợi ý) — bấm vào gõ luôn, không phải xoá số 0 trước.
+const numText = (v: number) => (v === 0 ? '' : String(v).replace('.', ','));
 export function NumInput({ value, onChange, suffix, className, label, min = 0, step }: { value: number; onChange: (v: number) => void; suffix?: ReactNode; className?: string; label?: string; min?: number; step?: number }) {
-  const [text, setText] = useState(() => String(value).replace('.', ','));
+  const [text, setText] = useState(() => numText(value));
   useEffect(() => {
     const cur = Number(text.replace(/\s/g, '').replace(',', '.'));
-    if (cur !== value) setText(String(value).replace('.', ','));
+    if (cur !== value) setText(numText(value));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
   return (
@@ -31,6 +33,7 @@ export function NumInput({ value, onChange, suffix, className, label, min = 0, s
       aria-label={label}
       inputMode="decimal"
       value={text}
+      placeholder="0"
       suffix={suffix}
       className={className}
       step={step}
@@ -38,9 +41,10 @@ export function NumInput({ value, onChange, suffix, className, label, min = 0, s
         const t = e.target.value.replace(/[^\d.,]/g, '');
         setText(t);
         const n = Number(t.replace(',', '.'));
-        if (t !== '' && Number.isFinite(n) && n >= min) onChange(n);
+        if (t === '') onChange(Math.max(0, min));
+        else if (Number.isFinite(n) && n >= min) onChange(n);
       }}
-      onBlur={() => setText(String(value).replace('.', ','))}
+      onBlur={() => setText(numText(value))}
     />
   );
 }

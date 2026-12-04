@@ -508,6 +508,9 @@ test('sổ mua bán bò: chỉ quản trị thấy & ghi; mỗi con một dòng 
   assert.equal(rows.length, 2);
   assert.ok(rows.every((x) => x.species === 'trau' && x.party === 'Nhà A' && x.at === ord.at && x.cccd === '012345678901' && x.location === ord.location && x.partyPhotos.length === 1));
   assert.equal(rows.reduce((a, x) => a + x.costs.reduce((b, c) => b + c.amountLAK, 0), 0), 1_000_001, 'chi phí chia đủ tổng');
+  const e = await huna.cmd('trade.save', { ...rows[0], party: 'Nhà B', phone: '0209', costs: rows[0].costs, photos: rows[0].photos });
+  assert.equal(e.status, 200, JSON.stringify(e.data));
+  assert.ok((await boot(huna)).trades.filter((x) => x.orderNo === 'DH-API-01').every((x) => x.party === 'Nhà B' && x.phone === '0209' && x.cccd === '012345678901'), 'sửa người bán → cả đơn');
   const w = await huna.cmd('trade.weigh', { id: rows[0].id, at: '2026-11-20T07:00', kg: 330 });
   assert.equal(w.status, 200, JSON.stringify(w.data));
   assert.deepEqual((await boot(huna)).trades.find((x) => x.id === rows[0].id).weighs, [{ at: '2026-11-20T07:00', kg: 330 }]);

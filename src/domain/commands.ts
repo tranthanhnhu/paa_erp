@@ -1432,7 +1432,10 @@ const tradeSave = def({
       cccd: inp.cccd !== undefined ? opt(inp.cccd) : old?.cccd, partyPhotos: inp.partyPhotos ?? old?.partyPhotos, location: inp.location !== undefined ? opt(inp.location) : old?.location, weightKg: inp.weightKg, amountLAK: Math.round(inp.amountLAK),
       party: opt(inp.party), phone: opt(inp.phone), address: opt(inp.address), note: opt(inp.note), staff: opt(inp.staff), photos: inp.photos ?? [], costs: (inp.costs ?? []).map((x) => ({ desc: x.desc, amountLAK: Math.round(x.amountLAK) })), by: old?.by ?? ctx.user.id, createdAt: old?.createdAt ?? ctx.now,
     };
-    return { put: { trades: [row] }, result: { id: row.id } };
+    // Dòng mua thuộc đơn: thông tin người bán dùng chung → cập nhật cho mọi con cùng mã đơn.
+    const mates = row.kind === 'mua' && row.orderNo ? st.trades.filter((t) => t.id !== row.id && t.kind === 'mua' && t.orderNo === row.orderNo)
+      .map((t) => ({ ...t, party: row.party, phone: row.phone, address: row.address, cccd: row.cccd, location: row.location, partyPhotos: row.partyPhotos, staff: row.staff })) : [];
+    return { put: { trades: [row, ...mates] }, result: { id: row.id } };
   },
 });
 

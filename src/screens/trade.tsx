@@ -5,7 +5,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowDownToLine, ArrowUpFromLine, Camera, ChartColumn, ChevronDown, FileSpreadsheet, MapPin, Pencil, Plus, Scale, Search, Trash2 } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, Camera, ChartColumn, FileSpreadsheet, MapPin, Pencil, Plus, Scale, Search, Trash2 } from 'lucide-react';
 import { useApp, useEffectiveUser, usePerms } from '@/store/app';
 import { canDo } from '@/lib/permissions';
 import { TODAY, TODAY_ISO, THIS_MONTH, addDays, fmtDM, fmtTime, isoDate, lak, lakShort, num, nowIso } from '@/lib/format';
@@ -316,7 +316,10 @@ function TradeSheet({ init, lots, onClose }: { init: Trade | 'ban'; lots: TradeL
   const [note, setNote] = useState(old?.note ?? '');
   const [staff, setStaff] = useState(old?.staff ?? '');
   const [pics, setPics] = useState<Photo[]>(() => (old?.photos ?? []).map((u, i) => ({ id: `${i}${u}`, url: u, label: 'Ảnh con', at: new Date(old!.at) })));
-  const [owner, setOwner] = useState(!!(old?.party || old?.phone || old?.address));
+  const [cccd, setCccd] = useState(old?.cccd ?? '');
+  const [location, setLocation] = useState(old?.location ?? '');
+  const [partyPics, setPartyPics] = useState<Photo[]>(() => (old?.partyPhotos ?? []).map((u, i) => ({ id: `p${i}${u}`, url: u, label: 'Ảnh người bán', at: new Date(old!.at) })));
+  const orderSize = old?.orderNo ? s.trades.filter((t) => t.kind === 'mua' && t.orderNo === old.orderNo).length : 1;
   const [del, setDel] = useState(false);
   const [costs, setCosts] = useState<{ desc: string; amount: number }[]>(() => (old?.costs ?? []).map((c) => ({ desc: c.desc, amount: c.amountLAK })));
   const costRows = costs.filter((c) => c.desc.trim() && c.amount > 0);
@@ -332,7 +335,7 @@ function TradeSheet({ init, lots, onClose }: { init: Trade | 'ban'; lots: TradeL
   const submit = async () => {
     const r = await s.run('trade.save', {
       id: old?.id, kind, at, tag, breed: breed.trim(), sex: sex || undefined, species, priceMode: mode === 'cash' && old?.priceMode === 'lo' ? 'lo' : mode, pricePerKg: mode === 'can' ? perKg : undefined, orderNo: old?.orderNo,
-      weightKg: kg, amountLAK: amount, party: party.trim(), phone: phone.trim(), address: address.trim(), note: note.trim(), staff: staff.trim(), photos: photoUrls(pics),
+      weightKg: kg, amountLAK: amount, party: party.trim(), phone: phone.trim(), address: address.trim(), cccd: cccd.trim(), location: location.trim(), partyPhotos: photoUrls(partyPics), note: note.trim(), staff: staff.trim(), photos: photoUrls(pics),
       costs: costRows.map((c) => ({ desc: c.desc.trim(), amountLAK: c.amount })),
     }, { toast: old ? 'Đã sửa ✓' : `Đã ghi bán con #${shownNo ?? ''} ✓` });
     if (r) onClose();
@@ -344,9 +347,13 @@ function TradeSheet({ init, lots, onClose }: { init: Trade | 'ban'; lots: TradeL
     <>
       <Sheet open onClose={onClose} size="xl" title={old ? `Sửa dòng ${old.kind === 'mua' ? 'mua' : 'bán'} · con #${shownNo ?? ''}${old.orderNo ? ` · ${old.orderNo}` : ''}` : 'Bán ra'}
         footer={(
-          <div className="flex flex-wrap gap-2">
+          <div className="flex items-center gap-2">
             {old && <Button variant="outline" icon={Trash2} className="text-danger" onClick={() => setDel(true)}>Xoá</Button>}
-            <Button size="lg" className="flex-1" disabled={!ok} onClick={() => void submit()}>LƯU</Button>
+            <div className="num min-w-0 flex-1 px-1 leading-tight">
+              <p className="truncate text-[19px] font-extrabold text-ink">{amount > 0 ? lak(amount) : '0 ₭'}</p>
+              {myCost > 0 && <p className="truncate text-[13px] font-bold text-danger">+ chi phí {lak(myCost)}</p>}
+            </div>
+            <Button size="lg" className="shrink-0 px-8" disabled={!ok} onClick={() => void submit()}>LƯU</Button>
           </div>
         )}>
         <div className="space-y-3 pt-1" data-compact>
@@ -370,27 +377,43 @@ function TradeSheet({ init, lots, onClose }: { init: Trade | 'ban'; lots: TradeL
             </Field>
           )}
 
-          {old && (
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-              <Field label="Loài"><Segmented size="lg" value={species} onChange={(v) => { setSpecies(v); setBreed(''); }} options={[{ value: 'bo' as const, label: 'Bò' }, { value: 'trau' as const, label: 'Trâu' }]} /></Field>
-              <Field label="Loại" required><BreedSelect species={species} value={breed} onChange={setBreed} label="Giống" /></Field>
-              <Field label="Giới tính" required className="col-span-2 md:col-span-1">
-                <Segmented size="lg" value={sex} onChange={(v) => setSex(v)} options={[{ value: 'duc' as const, label: 'Đực' }, { value: 'cai' as const, label: 'Cái' }]} />
-              </Field>
+          {/* Khung người bán (dòng mua) / khách mua (dòng bán) */}
+          <section className="space-y-2.5 rounded-[16px] border-2 border-brand-600/30 bg-brand-50/40 p-3 dark:bg-brand-600/5" data-testid="seller-box">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[15px] font-bold text-brand-700 dark:text-brand-600">{kind === 'mua' ? 'Người bán' : 'Khách mua'}</p>
+              {kind === 'mua' && orderSize > 1 && <span className="text-[12px] text-muted">Sửa ở đây áp dụng cho cả {orderSize} con trong đơn</span>}
             </div>
-          )}
+            <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
+              <Field label="Tên" className="col-span-2 md:col-span-1"><Input aria-label={kind === 'mua' ? 'Tên chủ bò' : 'Tên khách mua'} value={party} onChange={(e) => setParty(e.target.value)} /></Field>
+              <Field label="SĐT"><Input aria-label="SĐT" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
+              <Field label="CCCD"><Input aria-label="CCCD" inputMode="numeric" value={cccd} onChange={(e) => setCccd(e.target.value.slice(0, 20))} /></Field>
+              <Field label="Ngày giờ" className="col-span-2 md:col-span-1"><Input type="datetime-local" aria-label="Ngày giờ" value={at} onChange={(e) => setAt(e.target.value)} /></Field>
+              <Field label="Địa chỉ" className="col-span-2"><Input aria-label="Địa chỉ" value={address} onChange={(e) => setAddress(e.target.value)} /></Field>
+              <LocationField value={location} onChange={setLocation} className="col-span-2" />
+              <Field label={kind === 'mua' ? 'Người đi mua' : 'Người đi bán'}><StaffSelect value={staff} onChange={setStaff} options={staffOpts} /></Field>
+              <Field label="Ghi chú" className="md:col-span-3"><Input aria-label="Ghi chú" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Vd: hơi gầy, sừng gãy" /></Field>
+            </div>
+            <PhotoPicker photos={partyPics} onChange={setPartyPics} max={6} label={kind === 'mua' ? 'Ảnh người bán / giấy tờ' : 'Ảnh khách mua / giấy tờ'} />
+          </section>
 
-          <Segmented size="lg" value={mode} onChange={setMode} options={[{ value: 'can' as const, label: kind === 'mua' ? 'Mua cân' : 'Bán cân' }, { value: 'cash' as const, label: kind === 'mua' ? 'Mua cap' : 'Bán cap' }]} />
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-            <Field label="Cân" required={mode === 'can'}><NumInput value={kg} onChange={setKg} suffix="kg" label="Cân" /></Field>
-            {mode === 'can'
-              ? <Field label="Giá mỗi kg" required><MoneyInput value={perKg} onChange={setPerKg} label="Giá mỗi kg" /></Field>
-              : <Field label="Số tiền" required><MoneyInput value={cash} onChange={setCash} label="Số tiền" /></Field>}
-            <Field label="Ngày giờ" className="col-span-2 md:col-span-1"><Input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} /></Field>
+          <div className="flex flex-wrap gap-2">
+            {old && <Segmented value={species} onChange={(v) => { setSpecies(v); setBreed(''); }} options={[{ value: 'bo' as const, label: 'Bò' }, { value: 'trau' as const, label: 'Trâu' }]} />}
+            <Segmented value={mode} onChange={setMode} options={[{ value: 'can' as const, label: kind === 'mua' ? 'Mua cân' : 'Bán cân' }, { value: 'cash' as const, label: kind === 'mua' ? 'Mua cap' : 'Bán cap' }]} />
           </div>
-          {amount > 0 && <p className="num -mt-2 text-[14px] font-semibold text-ink-2" data-testid="amount-line">{mode === 'can' ? `${num(kg, 1)} kg × ${num(perKg)} ₭ = ` : ''}{lak(amount)}{mode === 'cash' && kg > 0 ? ` · ${num(amount / kg)} ₭/kg` : ''}</p>}
 
-          <CostsEditor kind={kind} costs={costs} onChange={setCosts} />
+          <div className="space-y-2 rounded-[14px] border border-line bg-surface-2/50 p-2.5">
+            <p className="text-[16px] font-extrabold">Con #{shownNo ?? ''}{amount > 0 && <span className="num ml-2 text-[15px] font-extrabold text-brand-700 dark:text-brand-600" data-testid="amount-line">{lak(amount)}</span>}</p>
+            <div className={cn('grid grid-cols-2 gap-2.5', old ? 'md:grid-cols-[1.3fr_auto_1fr_1fr]' : 'md:grid-cols-2')}>
+              {old && <Field label="Loại" required><BreedSelect species={species} value={breed} onChange={setBreed} label="Giống" /></Field>}
+              {old && <Field label="Giới tính" required><Segmented value={sex} onChange={(v) => setSex(v)} options={[{ value: 'duc' as const, label: 'Đực' }, { value: 'cai' as const, label: 'Cái' }]} /></Field>}
+              <Field label="Cân" required={mode === 'can'}><NumInput value={kg} onChange={setKg} suffix="kg" label="Cân" /></Field>
+              {mode === 'can'
+                ? <Field label="Giá mỗi kg" required><MoneyInput value={perKg} onChange={setPerKg} label="Giá mỗi kg" /></Field>
+                : <Field label="Số tiền" required><MoneyInput value={cash} onChange={setCash} label="Số tiền" /></Field>}
+            </div>
+            <PhotoPicker photos={pics} onChange={setPics} max={8} label={`Ảnh con ${who}`} required={kind === 'mua'} />
+            {needPhoto && <p className="text-[13px] font-semibold text-danger">Bắt buộc chụp ảnh con {who}</p>}
+          </div>
 
           {bought && amount > 0 && (() => {
             const buyCost = costOf(bought);
@@ -403,32 +426,7 @@ function TradeSheet({ init, lots, onClose }: { init: Trade | 'ban'; lots: TradeL
             );
           })()}
 
-          <div className="grid gap-3 md:grid-cols-2">
-            <Field label={kind === 'mua' ? 'Người đi mua (không bắt buộc)' : 'Người đi bán (không bắt buộc)'}>
-              <StaffSelect value={staff} onChange={setStaff} options={staffOpts} />
-            </Field>
-            <Field label="Ghi chú"><Input aria-label="Ghi chú" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Vd: hơi gầy, sừng gãy" /></Field>
-          </div>
-
-          <div>
-            <PhotoPicker photos={pics} onChange={setPics} max={8} label={`Ảnh con ${who}`} required={kind === 'mua'} />
-            {needPhoto && <p className="mt-1 text-[13px] font-semibold text-danger">Bắt buộc chụp ảnh con {who}</p>}
-          </div>
-
-          {owner ? (
-            <div className="space-y-2 rounded-[14px] border border-line p-3">
-              <p className="text-[14px] font-semibold text-ink-2">{kind === 'mua' ? 'Người bán cho trại' : 'Khách mua'} — tuỳ chọn</p>
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-                <Field label="Tên" className="col-span-2 md:col-span-1"><Input aria-label={kind === 'mua' ? 'Tên chủ bò' : 'Tên khách mua'} value={party} onChange={(e) => setParty(e.target.value)} /></Field>
-                <Field label="SĐT"><Input aria-label="SĐT" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
-                <Field label="Địa chỉ"><Input aria-label="Địa chỉ" value={address} onChange={(e) => setAddress(e.target.value)} /></Field>
-              </div>
-            </div>
-          ) : (
-            <button type="button" onClick={() => setOwner(true)} className="flex items-center gap-1 text-[15px] font-semibold text-brand-700 dark:text-brand-600">
-              <ChevronDown className="size-4" />Thêm thông tin {kind === 'mua' ? 'người bán' : 'khách mua'} (tên, SĐT, địa chỉ)
-            </button>
-          )}
+          <CostsEditor kind={kind} costs={costs} onChange={setCosts} />
         </div>
       </Sheet>
       {old && (
@@ -543,7 +541,7 @@ function OrderSheet({ onClose }: { onClose: () => void }) {
           {list.map((a, i) => (
             <div key={a.key} className="space-y-2 rounded-[14px] border border-line bg-surface-2/50 p-2.5" data-testid="order-animal">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[16px] font-extrabold">Con {i + 1}{amountOf(a) > 0 && <span className="num ml-2 text-[15px] font-extrabold text-brand-700 dark:text-brand-600">{mode === 'can' ? `${num(a.kg, 1)} kg × ${num(a.perKg)} = ` : ''}{lak(amountOf(a))}</span>}</p>
+                <p className="text-[16px] font-extrabold">Con {i + 1}{amountOf(a) > 0 && <span className="num ml-2 text-[15px] font-extrabold text-brand-700 dark:text-brand-600">{lak(amountOf(a))}</span>}</p>
                 {list.length > 1 && <button type="button" aria-label={`Bỏ con ${i + 1}`} onClick={() => setList((xs) => xs.filter((x) => x.key !== a.key))} className="grid size-9 place-items-center rounded-[10px] text-muted hover:bg-red-50 hover:text-danger"><Trash2 className="size-4" /></button>}
               </div>
               <div className="grid grid-cols-2 gap-2.5 md:grid-cols-[1.3fr_auto_1fr_1fr]">
