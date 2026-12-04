@@ -563,7 +563,7 @@ await step('Sổ mua bán bò: mua có ảnh + người đi mua (mã con tự t�
   await page.locator('button', { hasText: 'Sổ ghi' }).click();
   await page.locator('button', { hasText: 'Bán ra' }).first().click();
   await sheet().locator('[data-testid=pick-lot]', { hasText: `#${tag} ·` }).click();
-  await sheet().getByRole('tab', { name: 'Bán cash' }).click();
+  await sheet().getByRole('tab', { name: 'Bán cap' }).click();
   await sheet().getByLabel('Số tiền', { exact: true }).fill('26000000');
   assert.match(await sheet().locator('[data-testid=profit-preview]').innerText(), /lãi \+6\.000\.200/);
   await sheet().locator('button', { hasText: '+ Thêm chi phí' }).click();

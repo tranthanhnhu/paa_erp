@@ -11,7 +11,7 @@ export const SPECIES_LABEL: Record<Species, string> = { bo: 'Bò', trau: 'Trâu'
 /** Mua cân (cân × giá/kg) hoặc mua cash (thoả thuận nguyên con). */
 /** Mua cân (cân × giá/kg) hoặc mua cash. 'lo' = mua cash trả cả lô một giá (app chia ra từng con theo cân). */
 export type PriceMode = 'can' | 'cash' | 'lo';
-export const PRICE_MODE_LABEL: Record<PriceMode, string> = { can: 'Mua cân', cash: 'Mua cash', lo: 'Mua cash · trả cả lô' };
+export const PRICE_MODE_LABEL: Record<PriceMode, string> = { can: 'Mua cân', cash: 'Mua cap', lo: 'Mua cap · trả cả lô' };
 
 /** Chia tổng tiền cả lô cho từng con: theo cân nếu con nào cũng có cân, không thì chia đều; con cuối nhận phần lẻ để cộng đủ tổng. */
 export function splitLot(total: number, kgs: number[]): number[] {
@@ -154,7 +154,7 @@ export function tradeSummary(trades: readonly Trade[], lots: readonly TradeLot[]
 
 /** Loại hay mua theo từng loài — chọn nhanh; vẫn tự nhập được loại khác. */
 export const BREEDS_BY: Record<Species, string[]> = {
-  bo: ['Bò Thái', 'Bò 3B', 'Bò cỏ', 'Bò lai', 'Bò Wagyu', 'Bò vỗ béo', 'Bò sinh sản'],
+  bo: ['Bò Thái', 'Bò Brahman', 'Bò 3B', 'Bò cỏ', 'Bò lai', 'Bò Wagyu', 'Bò vỗ béo', 'Bò sinh sản'],
   trau: ['Trâu Thái', 'Trâu nội', 'Trâu lai', 'Trâu Murrah', 'Trâu vỗ béo', 'Trâu sinh sản'],
 };
 export const BREEDS = [...BREEDS_BY.bo, ...BREEDS_BY.trau];

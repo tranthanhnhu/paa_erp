@@ -380,7 +380,7 @@ function TradeSheet({ init, lots, onClose }: { init: Trade | 'ban'; lots: TradeL
             </div>
           )}
 
-          <Segmented size="lg" value={mode} onChange={setMode} options={[{ value: 'can' as const, label: kind === 'mua' ? 'Mua cân' : 'Bán cân' }, { value: 'cash' as const, label: kind === 'mua' ? 'Mua cash' : 'Bán cash' }]} />
+          <Segmented size="lg" value={mode} onChange={setMode} options={[{ value: 'can' as const, label: kind === 'mua' ? 'Mua cân' : 'Bán cân' }, { value: 'cash' as const, label: kind === 'mua' ? 'Mua cap' : 'Bán cap' }]} />
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             <Field label="Cân" required={mode === 'can'}><NumInput value={kg} onChange={setKg} suffix="kg" label="Cân" /></Field>
             {mode === 'can'
@@ -457,7 +457,7 @@ function BreedSelect({ species, value, onChange, label }: { species: Species; va
 interface Animal { key: number; breed: string; sex: 'duc' | 'cai' | ''; kg: number; perKg: number; cash: number; pics: Photo[] }
 let animalSeq = 0;
 const newAnimal = (breed = '', perKg = 0): Animal => ({ key: ++animalSeq, breed, sex: '', kg: 0, perKg, cash: 0, pics: [] });
-const MODE_OPTS = [{ value: 'can' as const, label: 'Mua cân' }, { value: 'cash' as const, label: 'Mua cash' }];
+const MODE_OPTS = [{ value: 'can' as const, label: 'Mua cân' }, { value: 'cash' as const, label: 'Mua cap' }];
 
 function OrderSheet({ onClose }: { onClose: () => void }) {
   const s = useApp();
